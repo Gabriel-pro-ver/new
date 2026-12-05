@@ -1,4 +1,4 @@
-import os, hmac, secrets
+import os, hmac, secrets, re
 from contextlib import contextmanager
 from datetime import date
 from functools import wraps
@@ -40,6 +40,14 @@ def init_db():
           url TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
           created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""")
+        run(conn, """CREATE TABLE IF NOT EXISTS note_views (
+          note_id BIGINT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
+          reader_id VARCHAR(80) NOT NULL,
+          first_opened_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          last_opened_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+          open_count BIGINT NOT NULL DEFAULT 1,
+          PRIMARY KEY (note_id, reader_id)
+        )""")
 
 def csrf():
     if "_csrf" not in session: session["_csrf"] = secrets.token_urlsafe(24)
@@ -76,6 +84,24 @@ def api_notes():
         rows = run(conn, "SELECT id,title,note_date,url FROM notes ORDER BY note_date DESC,id DESC").fetchall()
     return jsonify([{"id":r["id"],"title":r["title"],"note_date":r["note_date"].isoformat(),"url":r["url"]} for r in rows])
 
+@app.post("/api/notes/<int:note_id>/opened")
+def record_note_opened(note_id):
+    payload = request.get_json(silent=True) or {}
+    reader_id = str(payload.get("reader_id", ""))
+    if not re.fullmatch(r"[A-Za-z0-9_-]{20,80}", reader_id):
+        return jsonify(error="Invalid reader identifier"), 400
+    with db() as conn:
+        exists = run(conn, "SELECT id FROM notes WHERE id=?", (note_id,)).fetchone()
+        if not exists:
+            return jsonify(error="Study note not found"), 404
+        run(conn, """INSERT INTO note_views(note_id, reader_id)
+                     VALUES(?, ?)
+                     ON CONFLICT(note_id, reader_id) DO UPDATE SET
+                       last_opened_at=CURRENT_TIMESTAMP,
+                       open_count=note_views.open_count + 1""",
+            (note_id, reader_id))
+    return jsonify(recorded=True), 200
+
 @app.route("/admin/login", methods=["GET","POST"])
 def login():
     if not ADMIN_PASSWORD: return render_template("login.html", setup_missing=True)
@@ -96,8 +122,19 @@ def logout():
 @admin_required
 def dashboard():
     with db() as conn:
-        rows = run(conn, "SELECT id,title,note_date,url,description FROM notes ORDER BY note_date DESC,id DESC").fetchall()
-    notes = [{**dict(r), "note_date":r["note_date"].isoformat()} for r in rows]
+        rows = run(conn, """SELECT n.id, n.title, n.note_date, n.url, n.description,
+                            COUNT(v.reader_id) AS reader_devices,
+                            COALESCE(SUM(v.open_count), 0) AS total_opens,
+                            MAX(v.last_opened_at) AS last_opened_at
+                         FROM notes n
+                         LEFT JOIN note_views v ON v.note_id = n.id
+                         GROUP BY n.id
+                         ORDER BY n.note_date DESC, n.id DESC""").fetchall()
+    notes = []
+    for r in rows:
+        item = dict(r)
+        item["note_date"] = item["note_date"].isoformat()
+        notes.append(item)
     return render_template("admin.html", notes=notes)
 
 @app.post("/admin/save")

@@ -23,4 +23,3 @@ databases:
   - name: study-notes-db
     plan: free
     region: frankfurt
-    version: "18"

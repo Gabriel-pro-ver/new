@@ -16,7 +16,28 @@ document.getElementById("readerChoice").addEventListener("click",e=>{e.preventDe
 function showReader(){welcome.hidden=true;library.hidden=false;loadNotes()}
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function loadNotes(){const box=document.getElementById("notes");try{const res=await fetch("/api/notes",{cache:"no-store"});if(!res.ok)throw Error();const rows=await res.json();if(!rows.length){box.innerHTML='<div class="empty"><div class="empty-mark">✧</div><strong>Your library is ready.</strong><br>New study notes will appear here when they are added.</div>';return}
-const groups={};rows.forEach(n=>(groups[n.note_date]??=[]).push(n));box.innerHTML=Object.entries(groups).map(([d,items])=>{const nice=new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});return '<section class="date-group"><div class="date-label">'+esc(nice)+'</div><div class="cards">'+items.map(n=>'<article class="note"><h3>'+esc(n.title)+'</h3><div class="date">'+esc(nice)+'</div><a class="open-link" href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer"><span>Open study notes</span><span>↗</span></a></article>').join("")+'</div></section>'}).join("")
+const groups={};rows.forEach(n=>(groups[n.note_date]??=[]).push(n));box.innerHTML=Object.entries(groups).map(([d,items])=>{const nice=new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});return '<section class="date-group"><div class="date-label">'+esc(nice)+'</div><div class="cards">'+items.map(n=>'<article class="note"><h3>'+esc(n.title)+'</h3><div class="date">'+esc(nice)+'</div><a class="open-link" data-note-id="'+esc(n.id)+'" href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer"><span>Open study notes</span><span>↗</span></a></article>').join("")+'</div></section>'}).join("")
 }catch(e){box.innerHTML='<div class="empty">We could not load your notes right now. Refresh and try again.</div>'}}
+function getReaderId(){
+  let id=localStorage.getItem("studyNotesReaderId");
+  if(!id){
+    id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,""):
+      Array.from({length:40},()=>Math.floor(Math.random()*16).toString(16)).join("");
+    localStorage.setItem("studyNotesReaderId",id);
+  }
+  return id;
+}
+function attachOpenTracking(){
+  document.querySelectorAll(".open-link[data-note-id]").forEach(link=>{
+    link.addEventListener("click",()=>{
+      const payload=JSON.stringify({reader_id:getReaderId()});
+      fetch("/api/notes/"+encodeURIComponent(link.dataset.noteId)+"/opened",{
+        method:"POST",headers:{"Content-Type":"application/json"},body:payload,keepalive:true
+      }).catch(()=>{});
+    });
+  });
+}
+const originalLoadNotes=loadNotes;
+loadNotes=async function(){await originalLoadNotes();attachOpenTracking();}
 if(localStorage.getItem("studyNotesRole")==="reader")showReader();
 </script></body></html>

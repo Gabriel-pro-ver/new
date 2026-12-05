@@ -1,0 +1,136 @@
+import os, hmac, secrets
+from contextlib import contextmanager
+from datetime import date
+from functools import wraps
+from urllib.parse import urlparse
+from flask import Flask, abort, flash, jsonify, redirect, render_template, request, session, url_for
+
+app = Flask(__name__)
+app.secret_key = os.environ.get("SECRET_KEY", "local-only-change-this-secret")
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
+                  SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
+                  PERMANENT_SESSION_LIFETIME=28800)
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+DATABASE_URL = os.environ.get("DATABASE_URL", "")
+
+@contextmanager
+def db():
+    import psycopg
+    from psycopg.rows import dict_row
+    dsn = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+    conn = psycopg.connect(dsn, row_factory=dict_row, connect_timeout=10)
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+def run(conn, sql, params=()):
+    return conn.execute(sql.replace("?", "%s"), params)
+
+def init_db():
+    if not DATABASE_URL:
+        return
+    with db() as conn:
+        run(conn, """CREATE TABLE IF NOT EXISTS notes (
+          id BIGSERIAL PRIMARY KEY, title TEXT NOT NULL, note_date DATE NOT NULL,
+          url TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+        )""")
+
+def csrf():
+    if "_csrf" not in session: session["_csrf"] = secrets.token_urlsafe(24)
+    return session["_csrf"]
+app.jinja_env.globals["csrf_token"] = csrf
+
+def check_csrf():
+    if not session.get("_csrf") or not hmac.compare_digest(session["_csrf"], request.form.get("_csrf", "")):
+        abort(400, description="Security token expired. Refresh and try again.")
+
+def admin_required(fn):
+    @wraps(fn)
+    def inner(*args, **kwargs):
+        if not session.get("admin"): return redirect(url_for("login"))
+        return fn(*args, **kwargs)
+    return inner
+
+def valid_url(value):
+    try:
+        p = urlparse(value)
+        return p.scheme in ("http", "https") and bool(p.netloc)
+    except Exception: return False
+
+@app.get("/healthz")
+def healthz(): return jsonify(status="ok")
+
+@app.get("/")
+def home(): return render_template("index.html")
+
+@app.get("/api/notes")
+def api_notes():
+    if not DATABASE_URL: return jsonify([])
+    with db() as conn:
+        rows = run(conn, "SELECT id,title,note_date,url FROM notes ORDER BY note_date DESC,id DESC").fetchall()
+    return jsonify([{"id":r["id"],"title":r["title"],"note_date":r["note_date"].isoformat(),"url":r["url"]} for r in rows])
+
+@app.route("/admin/login", methods=["GET","POST"])
+def login():
+    if not ADMIN_PASSWORD: return render_template("login.html", setup_missing=True)
+    if request.method == "POST":
+        check_csrf()
+        if hmac.compare_digest(request.form.get("password",""), ADMIN_PASSWORD):
+            session.clear(); session["admin"] = True; session.permanent = True; csrf()
+            return redirect(url_for("dashboard"))
+        flash("Incorrect passcode.", "error")
+    return render_template("login.html", setup_missing=False)
+
+@app.post("/admin/logout")
+@admin_required
+def logout():
+    check_csrf(); session.clear(); return redirect(url_for("home"))
+
+@app.get("/admin")
+@admin_required
+def dashboard():
+    with db() as conn:
+        rows = run(conn, "SELECT id,title,note_date,url,description FROM notes ORDER BY note_date DESC,id DESC").fetchall()
+    notes = [{**dict(r), "note_date":r["note_date"].isoformat()} for r in rows]
+    return render_template("admin.html", notes=notes)
+
+@app.post("/admin/save")
+@admin_required
+def save():
+    check_csrf()
+    title=request.form.get("title","").strip(); dt=request.form.get("note_date","").strip()
+    link=request.form.get("url","").strip(); desc=request.form.get("description","").strip()
+    ident=request.form.get("id","").strip()
+    try: day=date.fromisoformat(dt)
+    except ValueError: flash("Choose a valid date.","error"); return redirect(url_for("dashboard"))
+    if not title or len(title)>160 or not valid_url(link):
+        flash("Enter a title (up to 160 characters) and a valid web link.","error")
+        return redirect(url_for("dashboard"))
+    with db() as conn:
+        if ident:
+            run(conn,"UPDATE notes SET title=?,note_date=?,url=?,description=? WHERE id=?",(title,day,link,desc[:1000],ident))
+            flash("Note updated.","success")
+        else:
+            run(conn,"INSERT INTO notes(title,note_date,url,description) VALUES(?,?,?,?)",(title,day,link,desc[:1000]))
+            flash("Note published.","success")
+    return redirect(url_for("dashboard"))
+
+@app.post("/admin/delete/<int:ident>")
+@admin_required
+def delete(ident):
+    check_csrf()
+    with db() as conn: run(conn,"DELETE FROM notes WHERE id=?",(ident,))
+    flash("Note deleted.","success"); return redirect(url_for("dashboard"))
+
+@app.errorhandler(400)
+def bad_request(error): return render_template("error.html",code=400,message=getattr(error,"description","Refresh and try again.")),400
+@app.errorhandler(404)
+def not_found(error): return render_template("error.html",code=404,message="That page was not found."),404
+
+init_db()

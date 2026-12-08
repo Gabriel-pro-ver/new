@@ -99,6 +99,10 @@ def valid_url(value):
     except Exception:
         return False
 
+@app.get("/favicon.ico")
+def favicon():
+    return redirect(url_for("static", filename="favicon.svg") + "?v=2")
+
 @app.get("/healthz")
 def healthz():
     return jsonify(status="ok")

@@ -3,91 +3,62 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#f4f6fa">
-  <meta name="description" content="The Hexagon Institute learning library — explore shared study notes by subject.">
-  <title>Learning Library | The Hexagon Institute</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#f5f7fa">
+  <meta name="description" content="Browse The Hexagon Institute study materials by subject.">
+  <title>Subjects | The Hexagon Institute</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body class="reader-site">
-<header class="site-header">
-  <div class="header-inner">
-    <a class="institute-brand" href="/" aria-label="The Hexagon Institute home">
-      <img src="/static/hexagon-logo.svg" alt="The Hexagon Institute">
-    </a>
-    <nav class="main-nav" aria-label="Main navigation">
-      <a href="#subjects">Subjects</a>
-      <a href="#library">Study library</a>
-      <a href="https://eligibility.jamb.gov.ng/" target="_blank" rel="noopener noreferrer">JAMB eligibility ↗</a>
-    </nav>
-    <div class="header-actions">
-      <button class="button button-outline button-small" id="editJambTop" type="button">My JAMB subjects</button>
-      <a class="staff-link" href="/admin/login">Staff access <span>↗</span></a>
-    </div>
-  </div>
+<header class="simple-header">
+  <a class="simple-logo" href="/" aria-label="The Hexagon Institute home"><img src="/static/hexagon-logo.svg" alt="The Hexagon Institute"></a>
+  <a class="staff-entry" href="/admin/login">Staff access</a>
 </header>
 
-<main>
-  <section class="personalisation-banner" id="personalisationBanner" hidden>
-    <div class="personalisation-icon">✦</div>
-    <div class="personalisation-copy"><strong>Your study focus is saved</strong><span id="savedSubjectsText">Your selected subjects are ready.</span></div>
-    <button class="text-button" id="editJambBanner" type="button">Edit subjects <span>↗</span></button>
+<main class="simple-main">
+  <section class="subject-intro">
+    <div class="section-kicker">THE HEXAGON INSTITUTE</div>
+    <h1>Choose a subject</h1>
+    <p>Tap a subject to see its available study materials.</p>
   </section>
 
-  <section class="content-section subject-section" id="subjects">
-    <div class="section-heading">
-      <div><div class="section-kicker">THE HEXAGON INSTITUTE · LEARNING LIBRARY</div><h2>Choose a subject<span class="red-period">.</span></h2><p>Select a subject to open its shared study notes.</p></div>
-      <div class="heading-note"><span class="heading-note-symbol">⌘</span><span>Tap a subject<br>to explore its notes</span></div>
-    </div>
-    <div class="filter-toolbar">
-      <div class="filter-label">BROWSE</div>
-      <div class="subject-chips" id="subjectFilters" role="group" aria-label="Filter study notes by subject">
-        <button class="subject-chip active" type="button" data-filter="all">All subjects</button>
-        <button class="subject-chip" type="button" data-filter="mine" id="mySubjectsFilter" hidden>My JAMB subjects</button>
-      </div>
-    </div>
-    <div class="subject-note"><span class="subject-note-line"></span><span id="filterDescription">Browse the complete library, or pick a subject that you want to focus on.</span></div>
+  <section class="utme-strip" aria-label="Optional JAMB personalisation">
+    <div><strong>Preparing for JAMB?</strong><span>Save your subject combination to personalise your study focus. This is optional.</span></div>
+    <button class="utme-button" type="button" id="openJamb">Set subjects</button>
   </section>
 
-  <section class="content-section library-section" id="library">
-    <div class="section-heading library-heading">
-      <div><div class="section-kicker">STUDY LIBRARY</div><h2 id="libraryHeading">Latest study notes<span class="red-period">.</span></h2><p id="librarySubheading">Open a note to continue learning.</p></div>
-      <div class="library-tools">
-        <label class="search-box"><span class="search-icon">⌕</span><input id="searchInput" type="search" placeholder="Search notes or topics" autocomplete="off"><kbd>⌘ K</kbd></label>
-      </div>
+  <section class="subjects-section" aria-labelledby="subjectsHeading">
+    <div class="section-bar"><h2 id="subjectsHeading">All subjects</h2><span id="subjectTotal">25 subjects</span></div>
+    <div class="subject-grid" id="subjectGrid" aria-label="Available subjects">
+      <div class="loading-card">Loading subjects…</div>
     </div>
-    <div class="library-meta"><span id="resultCount">Loading notes…</span><span class="sort-label">SORTED BY <strong>NEWEST</strong></span></div>
-    <div id="notes" class="notes-grid" aria-live="polite"><div class="loading-card">Preparing your study library…</div></div>
   </section>
 
-  <section class="jamb-info-section">
-    <div class="jamb-info-card">
-      <div class="jamb-info-mark">J</div>
-      <div><div class="section-kicker">PREPARING FOR UTME?</div><h2>Make your study time count.</h2><p>Save your subject focus to make it easier to find the lessons you want to revisit. Your choices stay on this device and can be changed whenever you need.</p></div>
-      <button class="button button-dark" id="editJambBottom" type="button">Set my subjects <span>↗</span></button>
+  <section class="materials-section" id="materials" aria-labelledby="materialsHeading">
+    <div class="materials-heading">
+      <div><div class="section-kicker">LEARNING MATERIALS</div><h2 id="materialsHeading">Latest study notes</h2></div>
+      <button class="clear-filter" id="clearFilter" type="button" hidden>Show all subjects</button>
     </div>
-    <p class="official-note">Your selected subjects are a study preference, not an official eligibility check. Always confirm the correct combination for your intended course and institution using <a href="https://eligibility.jamb.gov.ng/" target="_blank" rel="noopener noreferrer">JAMB's IBASS Eligibility Checker ↗</a>.</p>
+    <div class="materials-count" id="materialsCount">Loading study notes…</div>
+    <div class="materials-grid" id="materialsGrid" aria-live="polite"><div class="loading-card">Loading study materials…</div></div>
   </section>
 </main>
 
-<footer class="site-footer">
-  <div class="footer-inner"><div class="footer-brand"><img src="/static/hexagon-logo.svg" alt="The Hexagon Institute"><span>A place to learn, understand and grow.</span></div><div class="footer-right"><a href="#subjects">Explore subjects</a><a href="/admin/login">Staff access</a><span>© <span id="yearNow"></span> The Hexagon Institute</span></div></div>
-</footer>
+<footer class="simple-footer">THE HEXAGON INSTITUTE <span>·</span> LEARNING LIBRARY</footer>
 
 <div class="modal-backdrop" id="jambModal" hidden>
   <section class="jamb-modal" role="dialog" aria-modal="true" aria-labelledby="jambTitle">
-    <button class="modal-close" id="closeJamb" type="button" aria-label="Close subject selection">×</button>
-    <div class="modal-overline"><span class="modal-star">✦</span> PERSONALISE YOUR LEARNING</div>
-    <h2 id="jambTitle">What are you preparing for?</h2>
-    <p class="modal-intro">Choose three subjects to focus on alongside English. We will use your choices to highlight relevant study notes on this device. This is optional — skip it or change your choices any time.</p>
-    <div class="english-required"><span class="required-check">✓</span><div><strong>Use of English</strong><span>Included as the compulsory subject</span></div><span class="required-tag">INCLUDED</span></div>
-    <div class="choice-label"><span>CHOOSE THREE MORE SUBJECTS</span><span id="jambSelectedCount">0 / 3 selected</span></div>
-    <div id="jambOptions" class="jamb-options"></div>
-    <div class="selection-feedback" id="selectionFeedback" aria-live="polite">Choose 3 subjects to save your study focus.</div>
-    <div class="modal-actions"><button class="button button-primary" id="saveJamb" type="button" disabled>Save my subjects <span>→</span></button><button class="skip-button" id="skipJamb" type="button">Skip for now</button></div>
-    <div class="modal-footnote">This is a study preference, not an official eligibility result. Your correct UTME combination depends on your course and institution. Check JAMB IBASS before registering.</div>
+    <button class="modal-close" id="closeJamb" type="button" aria-label="Close">×</button>
+    <div class="section-kicker">OPTIONAL PERSONALISATION</div>
+    <h2 id="jambTitle">Your JAMB subjects</h2>
+    <p class="modal-intro">Use of English is included. Select three additional subjects to save your study focus on this device. You can skip this or change it later.</p>
+    <div class="english-required">✓ <strong>Use of English</strong><span>Compulsory subject</span></div>
+    <div class="jamb-count" id="jambCount">0 of 3 selected</div>
+    <div class="jamb-options" id="jambOptions"></div>
+    <div class="modal-actions">
+      <button class="save-jamb" id="saveJamb" type="button" disabled>Save my subjects</button>
+      <button class="skip-jamb" id="skipJamb" type="button">Skip for now</button>
+    </div>
+    <p class="modal-footnote">This is only a personal study preference, not an official course eligibility check. Confirm your combination with JAMB IBASS.</p>
   </section>
 </div>
 
@@ -106,149 +77,66 @@ const JAMB_SUBJECTS = [
   "Islamic Religious Studies","Literature in English","Mathematics","Music",
   "Physics","Principles of Accounts","Yoruba Language"
 ];
-const SUBJECT_ICONS = {
-  "English Language":"Aa","Mathematics":"∑","Biology":"⌘","Chemistry":"⚗","Physics":"∆",
-  "Agricultural Science":"⌁","Commerce":"↗","Economics":"₦","Government":"§","Geography":"◎",
-  "History":"◷","Literature in English":"¶","Christian Religious Studies":"✧",
-  "Islamic Religious Studies":"☾","Igbo":"A","Hausa":"A","Yoruba":"A","French":"A",
-  "Arabic":"ع","Art":"◈","Music":"♫","Home Economics":"⌂","Principles of Accounts":"≡",
-  "Computer Studies":"⌘","Physical and Health Education":"＋","General":"✦"
+const ALIASES = {
+  "Agriculture":["Agriculture","Agricultural Science"],
+  "Igbo Language":["Igbo Language","Igbo"],
+  "Hausa Language":["Hausa Language","Hausa"],
+  "Yoruba Language":["Yoruba Language","Yoruba"]
 };
-const welcomeSubjects = JAMB_SUBJECTS.filter(subject => subject !== "English Language");
-const welcome = document.getElementById("jambModal");
-const optionsBox = document.getElementById("jambOptions");
-const saveButton = document.getElementById("saveJamb");
-const countLabel = document.getElementById("jambSelectedCount");
-const feedback = document.getElementById("selectionFeedback");
-const notesBox = document.getElementById("notes");
-let notes = [];
-let activeFilter = "all";
-let searchTerm = "";
-let jambSelection = new Set([]);
-let savedCombination = readCombination();
+let allNotes = [];
+let selectedSubject = "All subjects";
+let selectedJamb = new Set();
+let savedJamb = [];
+const subjectGrid = document.getElementById("subjectGrid");
+const materialsGrid = document.getElementById("materialsGrid");
+const modal = document.getElementById("jambModal");
+const jambOptions = document.getElementById("jambOptions");
+const saveJamb = document.getElementById("saveJamb");
 
-function readCombination(){
-  try {
-    const parsed = JSON.parse(localStorage.getItem("hexagonJambSubjects") || "null");
-    return Array.isArray(parsed) && parsed.includes("English Language") ? parsed : [];
-  } catch (_error) { return []; }
+function esc(value){
+  return String(value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-function escapeHtml(value){
-  return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+function getSubjectNotes(subject){
+  if(subject==="All subjects") return allNotes;
+  const names=ALIASES[subject]||[subject];
+  return allNotes.filter(n=>names.includes(n.subject));
 }
-function openJambModal(){
-  jambSelection = new Set(savedCombination.filter(subject => subject !== "English Language"));
-  renderJambOptions();
-  welcome.hidden = false;
-  document.body.classList.add("modal-open");
-  setTimeout(()=>document.getElementById("closeJamb").focus(),30);
+function renderSubjects(){
+  const counts={};
+  allNotes.forEach(n=>{const k=n.subject||"General";counts[k]=(counts[k]||0)+1;});
+  const cards=SUBJECTS.map(subject=>{
+    const names=ALIASES[subject]||[subject];
+    const count=names.reduce((sum,name)=>sum+(counts[name]||0),0);
+    const active=selectedSubject===subject;
+    return '<button class="subject-card '+(active?'selected':'')+'" type="button" data-subject="'+esc(subject)+'" aria-pressed="'+active+'"><span class="subject-card-top"><span class="subject-initial">'+esc(subject.charAt(0))+'</span><span class="subject-arrow">↗</span></span><strong>'+esc(subject)+'</strong><span class="subject-card-bottom">'+count+' '+(count===1?'study note':'study notes')+'</span></button>';
+  }).join("");
+  const allCount=allNotes.length;
+  const allCard='<button class="subject-card all-card '+(selectedSubject==="All subjects"?'selected':'')+'" type="button" data-subject="All subjects" aria-pressed="'+(selectedSubject==="All subjects")+'"><span class="subject-card-top"><span class="subject-initial">◎</span><span class="subject-arrow">↗</span></span><strong>All subjects</strong><span class="subject-card-bottom">'+allCount+' '+(allCount===1?'study note':'study notes')+'</span></button>';
+  subjectGrid.innerHTML=allCard+cards;
+  subjectGrid.querySelectorAll("[data-subject]").forEach(button=>button.addEventListener("click",()=>{
+    selectedSubject=button.dataset.subject;
+    renderSubjects();
+    renderMaterials();
+    document.getElementById("materials").scrollIntoView({behavior:"smooth",block:"start"});
+  }));
 }
-function closeJambModal(){
-  welcome.hidden = true;
-  document.body.classList.remove("modal-open");
-}
-function renderJambOptions(){
-  optionsBox.innerHTML = welcomeSubjects.map(subject =>
-    '<button class="jamb-option '+(jambSelection.has(subject)?"selected":"")+'" type="button" data-subject="'+escapeHtml(subject)+'" aria-pressed="'+jambSelection.has(subject)+'"><span class="option-check">'+(jambSelection.has(subject)?"✓":"+")+'</span>'+escapeHtml(subject)+'</button>'
-  ).join("");
-  const count = jambSelection.size;
-  countLabel.textContent = count+" / 3 selected";
-  saveButton.disabled = count !== 3;
-  feedback.textContent = count === 3 ? "Your subject focus is ready to save." : "Choose "+(3-count)+" more subject"+(3-count===1?"":"s")+".";
-}
-optionsBox.addEventListener("click", event => {
-  const button = event.target.closest("[data-subject]");
-  if(!button) return;
-  const subject = button.dataset.subject;
-  if(jambSelection.has(subject)) jambSelection.delete(subject);
-  else if(jambSelection.size < 3) jambSelection.add(subject);
-  renderJambOptions();
-});
-saveButton.addEventListener("click",()=>{
-  if(jambSelection.size !== 3) return;
-  savedCombination = ["English Language",...Array.from(jambSelection)];
-  localStorage.setItem("hexagonJambSubjects",JSON.stringify(savedCombination));
-  localStorage.setItem("hexagonJambPromptSeen","saved");
-  updatePersonalisation();
-  activeFilter = "mine";
-  renderFilters();
-  renderNotes();
-  closeJambModal();
-});
-function skipJamb(){
-  localStorage.setItem("hexagonJambPromptSeen","skipped");
-  closeJambModal();
-}
-document.getElementById("skipJamb").addEventListener("click",skipJamb);
-document.getElementById("closeJamb").addEventListener("click",skipJamb);
-welcome.addEventListener("click",event=>{if(event.target===welcome)skipJamb()});
-document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!welcome.hidden)skipJamb()});
-
-function updatePersonalisation(){
-  const banner = document.getElementById("personalisationBanner");
-  const hasSelection = savedCombination.length === 4;
-  banner.hidden = !hasSelection;
-  if(hasSelection){
-    document.getElementById("savedSubjectsText").textContent = savedCombination.join(" · ");
-    document.getElementById("mySubjectsFilter").hidden = false;
-  } else {
-    document.getElementById("mySubjectsFilter").hidden = true;
-    if(activeFilter==="mine") activeFilter="all";
-  }
-}
-function renderFilters(){
-  const container = document.getElementById("subjectFilters");
-  const topButtons = '<button class="subject-chip '+(activeFilter==="all"?"active":"")+'" type="button" data-filter="all">All subjects</button>' +
-    (savedCombination.length===4 ? '<button class="subject-chip my-filter '+(activeFilter==="mine"?"active":"")+'" type="button" data-filter="mine">✦ My JAMB subjects</button>' : "");
-  const subjectButtons = SUBJECTS.map(subject =>
-    '<button class="subject-chip '+(activeFilter===subject?"active":"")+'" type="button" data-filter="'+escapeHtml(subject)+'">'+escapeHtml(subject)+'</button>'
-  ).join("");
-  container.innerHTML = topButtons + subjectButtons;
-  container.querySelectorAll("[data-filter]").forEach(button=>{
-    button.addEventListener("click",()=>{
-      activeFilter = button.dataset.filter;
-      renderFilters();
-      renderNotes();
-    });
-  });
-  const description = activeFilter==="all" ? "Browse the complete library, or pick a subject that you want to focus on." :
-    activeFilter==="mine" ? "Showing notes for your saved UTME subject combination." :
-    "Showing study notes filed under "+activeFilter+".";
-  document.getElementById("filterDescription").textContent=description;
-}
-function filteredNotes(){
-  return notes.filter(note=>{
-    const subjectMatch = activeFilter==="all" ||
-      (activeFilter==="mine" ? savedCombination.includes(note.subject) : note.subject===activeFilter);
-    const query = searchTerm.toLowerCase();
-    const searchMatch = !query || (note.title+" "+note.subject).toLowerCase().includes(query);
-    return subjectMatch && searchMatch;
-  });
-}
-function renderNotes(){
-  const visible = filteredNotes();
-  document.getElementById("resultCount").textContent = visible.length+" "+(visible.length===1?"study note":"study notes")+" found";
-  document.getElementById("resourceCount").textContent = notes.length;
-  document.getElementById("subjectCount").textContent = SUBJECTS.length;
+function renderMaterials(){
+  const visible=getSubjectNotes(selectedSubject);
+  document.getElementById("materialsHeading").textContent=selectedSubject==="All subjects"?"Latest study notes":selectedSubject+" study notes";
+  document.getElementById("materialsCount").textContent=visible.length+" "+(visible.length===1?"study note":"study notes");
+  document.getElementById("clearFilter").hidden=selectedSubject==="All subjects";
   if(!visible.length){
-    const noNotesText = activeFilter==="all" ? "There are no study notes here just yet." :
-      activeFilter==="mine" ? "No notes have been added for your selected JAMB subjects yet." :
-      "No "+escapeHtml(activeFilter)+" notes have been shared yet.";
-    notesBox.innerHTML = '<div class="empty-library"><div class="empty-library-icon">✦</div><h3>Your next lesson is on its way.</h3><p>'+noNotesText+' Try another subject or check back soon.</p><button class="button button-outline" type="button" id="showAllNotes">View all subjects</button></div>';
-    document.getElementById("showAllNotes").addEventListener("click",()=>{activeFilter="all";searchTerm="";document.getElementById("searchInput").value="";renderFilters();renderNotes()});
+    materialsGrid.innerHTML='<div class="empty-materials"><strong>No study notes yet for '+esc(selectedSubject)+'.</strong><span>New materials added by the institute will appear here.</span></div>';
     return;
   }
-  const groups = {};
-  visible.forEach(note=>(groups[note.note_date]??=[]).push(note));
-  notesBox.innerHTML = Object.entries(groups).map(([day,items])=>{
-    const nice = new Date(day+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
-    return '<section class="date-group"><div class="date-group-label"><span>'+escapeHtml(nice)+'</span><span class="date-group-count">'+items.length+' '+(items.length===1?"RESOURCE":"RESOURCES")+'</span></div><div class="notes-grid">'+items.map(note=>
-      '<article class="note-card"><div class="note-card-top"><span class="note-subject">'+escapeHtml(note.subject||"General")+'</span><span class="note-card-mark">H</span></div><h3>'+escapeHtml(note.title)+'</h3><div class="note-card-date">'+escapeHtml(nice)+'</div><a class="note-open" data-note-id="'+escapeHtml(note.id)+'" href="'+escapeHtml(note.url)+'" target="_blank" rel="noopener noreferrer"><span>Open study notes</span><span class="open-arrow">↗</span></a></article>'
-    ).join("")+'</div></section>';
+  const ordered=[...visible].sort((a,b)=>b.note_date.localeCompare(a.note_date));
+  materialsGrid.innerHTML=ordered.map(note=>{
+    const displayDate=new Date(note.note_date+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"long",year:"numeric"});
+    return '<article class="material-card"><div class="material-subject">'+esc(note.subject||"General")+'</div><h3>'+esc(note.title)+'</h3><div class="material-date">'+esc(displayDate)+'</div><a class="material-link" data-note-id="'+esc(note.id)+'" href="'+esc(note.url)+'" target="_blank" rel="noopener noreferrer">Open study notes <span>↗</span></a></article>';
   }).join("");
-  attachOpenTracking();
+  trackClicks();
 }
-function getReaderId(){
+function readerId(){
   let id=localStorage.getItem("studyNotesReaderId");
   if(!id){
     id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,""):
@@ -257,40 +145,70 @@ function getReaderId(){
   }
   return id;
 }
-function attachOpenTracking(){
-  document.querySelectorAll(".note-open[data-note-id]").forEach(link=>{
+function trackClicks(){
+  document.querySelectorAll(".material-link[data-note-id]").forEach(link=>{
     link.addEventListener("click",()=>{
-      const payload=JSON.stringify({reader_id:getReaderId()});
       fetch("/api/notes/"+encodeURIComponent(link.dataset.noteId)+"/opened",{
-        method:"POST",headers:{"Content-Type":"application/json"},body:payload,keepalive:true
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({reader_id:readerId()}),keepalive:true
       }).catch(()=>{});
     });
   });
 }
 async function loadNotes(){
-  try {
-    const response = await fetch("/api/notes",{cache:"no-store"});
+  try{
+    const response=await fetch("/api/notes",{cache:"no-store"});
     if(!response.ok) throw new Error("Could not load notes");
-    notes = await response.json();
-    notes.sort((a,b)=>b.note_date.localeCompare(a.note_date));
-    renderNotes();
-  } catch(_error){
-    notesBox.innerHTML='<div class="empty-library"><div class="empty-library-icon">!</div><h3>We could not load the library.</h3><p>Please refresh and try again.</p></div>';
-    document.getElementById("resultCount").textContent="Library unavailable";
+    allNotes=await response.json();
+    renderSubjects();
+    renderMaterials();
+  }catch(_error){
+    subjectGrid.innerHTML='<div class="empty-materials">Subjects could not be loaded. Please refresh the page.</div>';
+    materialsGrid.innerHTML='<div class="empty-materials">Study materials could not be loaded.</div>';
   }
 }
-document.getElementById("searchInput").addEventListener("input",event=>{
-  searchTerm=event.target.value.trim();
-  renderNotes();
+function openJamb(){
+  try{
+    const old=JSON.parse(localStorage.getItem("hexagonJambSubjects")||"[]");
+    savedJamb=Array.isArray(old)?old:[];
+  }catch(_error){savedJamb=[]}
+  selectedJamb=new Set(savedJamb.filter(s=>s!=="English Language"));
+  drawJamb();
+  modal.hidden=false;
+  document.body.classList.add("modal-open");
+}
+function closeJamb(){modal.hidden=true;document.body.classList.remove("modal-open")}
+function drawJamb(){
+  jambOptions.innerHTML=JAMB_SUBJECTS.filter(s=>s!=="English Language").map(subject=>{
+    const on=selectedJamb.has(subject);
+    return '<button type="button" class="jamb-option '+(on?'chosen':'')+'" data-jamb="'+esc(subject)+'"><span>'+(on?'✓':'+')+'</span>'+esc(subject)+'</button>';
+  }).join("");
+  document.getElementById("jambCount").textContent=selectedJamb.size+" of 3 selected";
+  saveJamb.disabled=selectedJamb.size!==3;
+}
+jambOptions.addEventListener("click",event=>{
+  const button=event.target.closest("[data-jamb]");
+  if(!button)return;
+  const subject=button.dataset.jamb;
+  if(selectedJamb.has(subject))selectedJamb.delete(subject);
+  else if(selectedJamb.size<3)selectedJamb.add(subject);
+  drawJamb();
 });
-["editJambTop","editJambHero","editJambBanner","editJambBottom"].forEach(id=>{
-  document.getElementById(id).addEventListener("click",openJambModal);
+saveJamb.addEventListener("click",()=>{
+  if(selectedJamb.size!==3)return;
+  savedJamb=["English Language",...selectedJamb];
+  localStorage.setItem("hexagonJambSubjects",JSON.stringify(savedJamb));
+  closeJamb();
 });
-document.getElementById("yearNow").textContent=new Date().getFullYear();
-updatePersonalisation();
-renderFilters();
+document.getElementById("openJamb").addEventListener("click",openJamb);
+document.getElementById("closeJamb").addEventListener("click",closeJamb);
+document.getElementById("skipJamb").addEventListener("click",closeJamb);
+modal.addEventListener("click",event=>{if(event.target===modal)closeJamb()});
+document.getElementById("clearFilter").addEventListener("click",()=>{
+  selectedSubject="All subjects";renderSubjects();renderMaterials();
+  document.getElementById("subjects").scrollIntoView({behavior:"smooth"});
+});
 loadNotes();
-if(!localStorage.getItem("hexagonJambPromptSeen")) setTimeout(openJambModal,450);
 </script>
 </body>
 </html>

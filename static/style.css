@@ -805,3 +805,14 @@ body.admin-site{
   .admin-note-main h3{font-size:15px}
   .admin-last-viewed{font-size:9px}
 }
+
+
+.admin-list-tools-left{display:flex;align-items:center;gap:12px;min-width:0;flex:1;flex-wrap:wrap}
+.admin-select-visible{display:inline-flex;align-items:center;gap:7px;color:#52647c;font-size:12px;font-weight:900;white-space:nowrap;cursor:pointer}
+.admin-select-visible input{width:16px;height:16px;accent-color:#123f91}
+.admin-selected-count{font-size:11px;font-weight:900;color:#174a91;white-space:nowrap}
+@media(max-width:600px){
+  .admin-list-tools-left{width:100%;gap:9px}
+  .admin-select-visible{font-size:11px}
+  .admin-search{width:100%;flex-basis:100%}
+}

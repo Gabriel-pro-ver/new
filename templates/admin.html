@@ -95,7 +95,11 @@
     </div>
 
     <div class="admin-list-toolbar">
-      <label class="admin-search"><span>⌕</span><input id="adminSearch" type="search" placeholder="Search titles..." autocomplete="off"></label>
+      <div class="admin-list-tools-left">
+        <label class="admin-select-visible"><input type="checkbox" id="selectVisible"> <span>Select visible</span></label>
+        <span class="admin-selected-count" id="selectedCount">0 selected</span>
+        <label class="admin-search"><span>⌕</span><input id="adminSearch" type="search" placeholder="Search titles..." autocomplete="off"></label>
+      </div>
       <form id="bulkForm" class="bulk-move-form" method="post" action="/admin/bulk-subject">
         <input type="hidden" name="_csrf" value="{{csrf_token()}}">
         <label for="bulkSubject" class="sr-only">Move selected notes to subject</label>
@@ -163,13 +167,29 @@ function applyFilters(){
   });
   const noResults=document.getElementById("noFilteredNotes");
   if(noResults)noResults.hidden=shown!==0;
+  updateSelectedCount();
+}
+function updateSelectedCount(){
+  const count=document.querySelectorAll(".note-select:checked").length;
+  document.getElementById("selectedCount").textContent=count+" selected";
+  const visible=[...document.querySelectorAll(".admin-note-row:not([hidden]) .note-select")];
+  const checked=visible.filter(item=>item.checked).length;
+  const master=document.getElementById("selectVisible");
+  master.checked=visible.length>0&&checked===visible.length;
+  master.indeterminate=checked>0&&checked<visible.length;
 }
 filterButtons.forEach(button=>button.addEventListener("click",()=>{
   activeFilter=button.dataset.filter;
   filterButtons.forEach(item=>item.classList.toggle("active",item===button));
+  document.querySelectorAll(".note-select").forEach(item=>item.checked=false);
   applyFilters();
 }));
 document.getElementById("adminSearch").addEventListener("input",applyFilters);
+document.getElementById("selectVisible").addEventListener("change",event=>{
+  document.querySelectorAll(".admin-note-row:not([hidden]) .note-select").forEach(item=>item.checked=event.target.checked);
+  updateSelectedCount();
+});
+document.querySelectorAll(".note-select").forEach(item=>item.addEventListener("change",updateSelectedCount));
 
 function editNote(id,subject,title,day,url,description){
   document.getElementById("noteId").value=id;

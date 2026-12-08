@@ -13,6 +13,15 @@ app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 
+SUBJECTS = [
+    "English Language", "Mathematics", "Biology", "Chemistry", "Physics",
+    "Agricultural Science", "Commerce", "Economics", "Government", "Geography",
+    "History", "Literature in English", "Christian Religious Studies",
+    "Islamic Religious Studies", "Igbo", "Hausa", "Yoruba", "French", "Arabic",
+    "Art", "Music", "Home Economics", "Principles of Accounts",
+    "Computer Studies", "Physical and Health Education"
+]
+
 @contextmanager
 def db():
     import psycopg
@@ -40,6 +49,7 @@ def init_db():
           url TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
           created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
         )""")
+        run(conn, "ALTER TABLE notes ADD COLUMN IF NOT EXISTS subject TEXT NOT NULL DEFAULT 'General'")
         run(conn, """CREATE TABLE IF NOT EXISTS note_views (
           note_id BIGINT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
           reader_id VARCHAR(80) NOT NULL,
@@ -53,6 +63,7 @@ def csrf():
     if "_csrf" not in session: session["_csrf"] = secrets.token_urlsafe(24)
     return session["_csrf"]
 app.jinja_env.globals["csrf_token"] = csrf
+app.jinja_env.globals["subject_options"] = SUBJECTS
 
 def check_csrf():
     if not session.get("_csrf") or not hmac.compare_digest(session["_csrf"], request.form.get("_csrf", "")):
@@ -77,12 +88,15 @@ def healthz(): return jsonify(status="ok")
 @app.get("/")
 def home(): return render_template("index.html")
 
+@app.get("/api/subjects")
+def api_subjects():
+    return jsonify(SUBJECTS)
+
 @app.get("/api/notes")
 def api_notes():
-    if not DATABASE_URL: return jsonify([])
     with db() as conn:
-        rows = run(conn, "SELECT id,title,note_date,url FROM notes ORDER BY note_date DESC,id DESC").fetchall()
-    return jsonify([{"id":r["id"],"title":r["title"],"note_date":r["note_date"].isoformat(),"url":r["url"]} for r in rows])
+        rows = run(conn, "SELECT id,title,note_date,url,subject FROM notes ORDER BY note_date DESC,id DESC").fetchall()
+    return jsonify([{"id":r["id"],"title":r["title"],"note_date":r["note_date"].isoformat(),"url":r["url"],"subject":r["subject"]} for r in rows])
 
 @app.post("/api/notes/<int:note_id>/opened")
 def record_note_opened(note_id):
@@ -122,7 +136,7 @@ def logout():
 @admin_required
 def dashboard():
     with db() as conn:
-        rows = run(conn, """SELECT n.id, n.title, n.note_date, n.url, n.description,
+        rows = run(conn, """SELECT n.id, n.title, n.note_date, n.url, n.description, n.subject,
                             COUNT(v.reader_id) AS reader_devices,
                             COALESCE(SUM(v.open_count), 0) AS total_opens,
                             MAX(v.last_opened_at) AS last_opened_at
@@ -143,18 +157,22 @@ def save():
     check_csrf()
     title=request.form.get("title","").strip(); dt=request.form.get("note_date","").strip()
     link=request.form.get("url","").strip(); desc=request.form.get("description","").strip()
+    subject=request.form.get("subject","General").strip()
     ident=request.form.get("id","").strip()
     try: day=date.fromisoformat(dt)
     except ValueError: flash("Choose a valid date.","error"); return redirect(url_for("dashboard"))
     if not title or len(title)>160 or not valid_url(link):
         flash("Enter a title (up to 160 characters) and a valid web link.","error")
         return redirect(url_for("dashboard"))
+    if subject not in SUBJECTS and subject != "General":
+        flash("Choose a subject from the list.","error")
+        return redirect(url_for("dashboard"))
     with db() as conn:
         if ident:
-            run(conn,"UPDATE notes SET title=?,note_date=?,url=?,description=? WHERE id=?",(title,day,link,desc[:1000],ident))
+            run(conn,"UPDATE notes SET title=?,note_date=?,url=?,description=?,subject=? WHERE id=?",(title,day,link,desc[:1000],subject,ident))
             flash("Note updated.","success")
         else:
-            run(conn,"INSERT INTO notes(title,note_date,url,description) VALUES(?,?,?,?)",(title,day,link,desc[:1000]))
+            run(conn,"INSERT INTO notes(title,note_date,url,description,subject) VALUES(?,?,?,?,?)",(title,day,link,desc[:1000],subject))
             flash("Note published.","success")
     return redirect(url_for("dashboard"))
 

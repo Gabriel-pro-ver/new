@@ -163,15 +163,15 @@ def save():
     check_csrf()
     title=request.form.get("title","").strip(); dt=request.form.get("note_date","").strip()
     link=request.form.get("url","").strip(); desc=request.form.get("description","").strip()
-    subject=request.form.get("subject","General").strip()
+    subject=request.form.get("subject","").strip()
     ident=request.form.get("id","").strip()
     try: day=date.fromisoformat(dt)
     except ValueError: flash("Choose a valid date.","error"); return redirect(url_for("dashboard"))
     if not title or len(title)>160 or not valid_url(link):
         flash("Enter a title (up to 160 characters) and a valid web link.","error")
         return redirect(url_for("dashboard"))
-    if subject not in SUBJECTS and subject != "General":
-        flash("Choose a subject from the list.","error")
+    if subject not in SUBJECTS:
+        flash("Choose a subject before publishing the note.","error")
         return redirect(url_for("dashboard"))
     with db() as conn:
         if ident:
@@ -180,6 +180,30 @@ def save():
         else:
             run(conn,"INSERT INTO notes(title,note_date,url,description,subject) VALUES(?,?,?,?,?)",(title,day,link,desc[:1000],subject))
             flash("Note published.","success")
+    return redirect(url_for("dashboard"))
+
+@app.post("/admin/bulk-subject")
+@admin_required
+def bulk_subject():
+    check_csrf()
+    raw_ids = request.form.getlist("note_ids")
+    subject = request.form.get("bulk_subject", "").strip()
+    if subject not in SUBJECTS:
+        flash("Choose a valid subject for the selected notes.", "error")
+        return redirect(url_for("dashboard"))
+    note_ids = []
+    for raw_id in raw_ids:
+        try:
+            note_ids.append(int(raw_id))
+        except (TypeError, ValueError):
+            continue
+    if not note_ids:
+        flash("Select at least one note to move.", "error")
+        return redirect(url_for("dashboard"))
+    with db() as conn:
+        for note_id in note_ids:
+            run(conn, "UPDATE notes SET subject=? WHERE id=?", (subject, note_id))
+    flash(f"{len(note_ids)} note(s) moved to {subject}.", "success")
     return redirect(url_for("dashboard"))
 
 @app.post("/admin/delete/<int:ident>")

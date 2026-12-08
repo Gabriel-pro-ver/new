@@ -282,3 +282,31 @@ textarea{min-height:82px;resize:vertical}
   .skip-button{padding:8px}
   .footer-right{font-size:9px}
 }
+
+
+/* Compact, direct-to-learning reader layout */
+body{font-weight:600}
+p,small,.section-heading p,.modal-intro,.official-note{font-weight:600}
+.site-header{height:76px}
+.institute-brand img{height:39px}
+.main-nav a,.staff-link{font-weight:800}
+.personalisation-banner{margin-top:20px}
+.subject-section{padding-top:42px}
+.section-heading h2{font-weight:800}
+.section-kicker,.filter-label,.sort-label,.date-group-count{font-weight:900}
+.subject-chip{font-weight:800}
+.subject-note{font-weight:700}
+.note-card h3{font-weight:800}
+.note-subject,.note-open,.button,.text-button{font-weight:800}
+.note-card-date,.date-group-label{font-weight:700}
+.library-section{padding-top:52px}
+.jamb-info-card h2{font-weight:800}
+.jamb-option,.english-required strong{font-weight:800}
+.jamb-modal h2{font-weight:800}
+.hero-section,.hero-bottomline{display:none!important}
+@media(max-width:760px){
+  .site-header{height:auto;min-height:65px}
+  .subject-section{padding-top:30px}
+  .library-section{padding-top:40px}
+  .institute-brand img{height:31px}
+}

@@ -15,9 +15,9 @@ DATABASE_URL = os.environ.get("DATABASE_URL", "")
 
 SUBJECTS = [
     "English Language", "Mathematics", "Biology", "Chemistry", "Physics",
-    "Agricultural Science", "Commerce", "Economics", "Government", "Geography",
+    "Agriculture", "Commerce", "Economics", "Government", "Geography",
     "History", "Literature in English", "Christian Religious Studies",
-    "Islamic Religious Studies", "Igbo", "Hausa", "Yoruba", "French", "Arabic",
+    "Islamic Religious Studies", "Igbo Language", "Hausa Language", "Yoruba Language", "French", "Arabic",
     "Art", "Music", "Home Economics", "Principles of Accounts",
     "Computer Studies", "Physical and Health Education"
 ]

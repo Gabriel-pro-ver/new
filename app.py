@@ -88,6 +88,12 @@ def healthz(): return jsonify(status="ok")
 @app.get("/")
 def home(): return render_template("index.html")
 
+@app.get("/subject/<subject>")
+def subject_page(subject):
+    if subject != "All subjects" and subject not in SUBJECTS:
+        abort(404)
+    return render_template("subject.html", subject=subject)
+
 @app.get("/api/subjects")
 def api_subjects():
     return jsonify(SUBJECTS)

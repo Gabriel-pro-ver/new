@@ -109,23 +109,30 @@
     <button class="modal-close" id="closeJamb" type="button" aria-label="Close subject selection">×</button>
     <div class="modal-overline"><span class="modal-star">✦</span> PERSONALISE YOUR LEARNING</div>
     <h2 id="jambTitle">What are you preparing for?</h2>
-    <p class="modal-intro">Choose your UTME subject combination to make your study library easier to navigate. This is optional — you can skip it and change your choices later.</p>
+    <p class="modal-intro">Choose three subjects to focus on alongside English. We will use your choices to highlight relevant study notes on this device. This is optional — skip it or change your choices any time.</p>
     <div class="english-required"><span class="required-check">✓</span><div><strong>Use of English</strong><span>Included as the compulsory subject</span></div><span class="required-tag">INCLUDED</span></div>
     <div class="choice-label"><span>CHOOSE THREE MORE SUBJECTS</span><span id="jambSelectedCount">0 / 3 selected</span></div>
     <div id="jambOptions" class="jamb-options"></div>
     <div class="selection-feedback" id="selectionFeedback" aria-live="polite">Choose 3 subjects to save your study focus.</div>
     <div class="modal-actions"><button class="button button-primary" id="saveJamb" type="button" disabled>Save my subjects <span>→</span></button><button class="skip-button" id="skipJamb" type="button">Skip for now</button></div>
-    <div class="modal-footnote">You can browse all subjects even without saving a combination.</div>
+    <div class="modal-footnote">This is a study preference, not an official eligibility result. Your correct UTME combination depends on your course and institution. Check JAMB IBASS before registering.</div>
   </section>
 </div>
 
 <script>
 const SUBJECTS = [
-  "English Language","Mathematics","Biology","Chemistry","Physics","Agricultural Science",
+  "English Language","Mathematics","Biology","Chemistry","Physics","Agriculture",
   "Commerce","Economics","Government","Geography","History","Literature in English",
-  "Christian Religious Studies","Islamic Religious Studies","Igbo","Hausa","Yoruba",
+  "Christian Religious Studies","Islamic Religious Studies","Igbo Language","Hausa Language","Yoruba Language",
   "French","Arabic","Art","Music","Home Economics","Principles of Accounts",
   "Computer Studies","Physical and Health Education"
+];
+const JAMB_SUBJECTS = [
+  "English Language","Agriculture","Arabic","Art","Biology","Chemistry",
+  "Christian Religious Studies","Commerce","Economics","French","Geography",
+  "Government","Hausa Language","History","Home Economics","Igbo Language",
+  "Islamic Religious Studies","Literature in English","Mathematics","Music",
+  "Physics","Principles of Accounts","Yoruba Language"
 ];
 const SUBJECT_ICONS = {
   "English Language":"Aa","Mathematics":"∑","Biology":"⌘","Chemistry":"⚗","Physics":"∆",
@@ -135,7 +142,7 @@ const SUBJECT_ICONS = {
   "Arabic":"ع","Art":"◈","Music":"♫","Home Economics":"⌂","Principles of Accounts":"≡",
   "Computer Studies":"⌘","Physical and Health Education":"＋","General":"✦"
 };
-const welcomeSubjects = SUBJECTS.filter(subject => subject !== "English Language");
+const welcomeSubjects = JAMB_SUBJECTS.filter(subject => subject !== "English Language");
 const welcome = document.getElementById("jambModal");
 const optionsBox = document.getElementById("jambOptions");
 const saveButton = document.getElementById("saveJamb");

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>{{note.title}} | The Hexagon Institute</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="reader-site note-reading-page page-enter">
+<header class="simple-header">
+  <a class="simple-logo" href="/" aria-label="The Hexagon Institute home"><img src="/static/hexagon-logo.svg" alt="The Hexagon Institute"></a>
+  <a class="staff-entry" href="/admin/login">Staff access</a>
+</header>
+<main class="note-reading-main">
+  <a class="back-subjects" href="/subject/{{note.subject|urlencode}}"><span>←</span> {{note.subject}}</a>
+  <article class="note-reading-card">
+    <div class="detail-overline">THE HEXAGON INSTITUTE <span>·</span> STUDY NOTE</div>
+    <div class="note-reading-tags">
+      <span class="detail-subject-pill">{{note.subject}}</span>
+      {% if note.topic_tag %}<span class="detail-meta-pill">{{note.topic_tag}}</span>{% endif %}
+      {% if note.class_level %}<span class="detail-meta-pill">{{note.class_level}}</span>{% endif %}
+      {% if note.exam_type %}<span class="detail-meta-pill">{{note.exam_type}}</span>{% endif %}
+    </div>
+    <h1>{{note.title}}</h1>
+    <p class="note-reading-date">Published {{note.note_date}}</p>
+    <div class="note-reading-body">{{note.content}}</div>
+    {% if note.url %}
+      <div class="note-external-resource">
+        <div><strong>Want to explore another explanation?</strong><span>This material also has an external learning resource.</span></div>
+        <a class="detail-open" data-note-id="{{note.id}}" href="{{note.url}}" target="_blank" rel="noopener noreferrer"><span>Open external explanation</span><span aria-hidden="true">↗</span></a>
+      </div>
+    {% endif %}
+  </article>
+  <a class="back-subjects note-bottom-back" href="/subject/{{note.subject|urlencode}}"><span>←</span> Back to {{note.subject}} notes</a>
+</main>
+<footer class="simple-footer">THE HEXAGON INSTITUTE <span>·</span> LEARNING LIBRARY</footer>
+<script>
+function getReaderId(){
+  let id=localStorage.getItem("studyNotesReaderId");
+  if(!id){
+    id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,""):
+      Array.from({length:40},()=>Math.floor(Math.random()*16).toString(16)).join("");
+    localStorage.setItem("studyNotesReaderId",id);
+  }
+  return id;
+}
+function trackOpen(){
+  fetch("/api/notes/{{note.id}}/opened",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({reader_id:getReaderId()}),keepalive:true
+  }).catch(()=>{});
+}
+trackOpen();
+document.querySelectorAll("[data-note-id]").forEach(link=>link.addEventListener("click",trackOpen));
+</script>
+</body>
+</html>

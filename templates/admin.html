@@ -1,18 +1,200 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manage notes · Study Notes</title><link rel="stylesheet" href="/static/style.css"></head><body><main class="wrap">
-<header class="top"><a class="brand" href="/">Study<span>Notes.</span></a><div class="actions"><a class="top-link" href="/">Reader preview</a><form method="post" action="/admin/logout"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="btn light" type="submit">Sign out</button></form></div></header>
-<div class="hero"><div class="eyebrow">Admin workspace</div><h1>Manage the library.</h1><p>Add a ChatGPT share link and it will appear in the reader's library, organised by date.</p></div>
-{% with messages=get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="flash {{category}}">{{message}}</div>{% endfor %}{% endwith %}
-<section class="panel"><h2 class="panel-title">Add a study note</h2><form method="post" action="/admin/save" id="noteForm"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><input type="hidden" name="id" id="noteId"><div class="form-grid">
-<div class="field"><label for="title">Title</label><input id="title" name="title" maxlength="160" placeholder="e.g. Organic Chemistry" required></div>
-<div class="field"><label for="note_date">Date</label><input id="note_date" name="note_date" type="date" required></div>
-<div class="field"><label for="subject">Subject</label><select id="subject" name="subject" required><option value="General">General / Uncategorised</option>{% for subject in subject_options %}<option value="{{subject}}">{{subject}}</option>{% endfor %}</select></div>
-<div class="field full"><label for="url">ChatGPT response link</label><input id="url" name="url" type="url" placeholder="https://chatgpt.com/share/..." required></div>
-<div class="field full"><label for="description">Optional description (admin only)</label><textarea id="description" name="description" maxlength="1000" placeholder="A private reminder"></textarea></div>
-</div><div class="form-actions"><button class="btn yellow" type="submit" id="saveBtn">Publish note</button><button class="btn light" type="button" onclick="resetForm()">Clear</button></div></form></section>
-<section class="panel"><div class="section-head panel-head"><div><div class="eyebrow">Published links</div><h2>All study notes</h2></div><div class="eyebrow">{{notes|length}} entries</div></div><p class="tracking-note">Link activity shows when a reader device opens a ChatGPT link. It does not confirm that the full response was read.</p>
-{% if notes %}{% for n in notes %}<div class="admin-row"><div class="admin-row-main"><h3>{{n.title}}</h3><small><strong>{{n.subject}}</strong> · {{n.note_date}} · <a href="{{n.url}}" target="_blank" rel="noopener noreferrer">Open link ↗</a></small>{% if n.total_opens %}<div class="view-state viewed"><span class="view-dot"></span><span>Link opened {{n.total_opens}} time{% if n.total_opens != 1 %}s{% endif %} · {{n.reader_devices}} reader device{% if n.reader_devices != 1 %}s{% endif %}</span></div><div class="last-viewed">Last opened {{n.last_opened_at.strftime('%b %d, %Y at %I:%M %p UTC')}}</div>{% else %}<div class="view-state not-viewed"><span class="view-dot"></span><span>Not opened yet</span></div>{% endif %}</div><div class="actions"><button class="btn light" type="button" onclick='editNote({{n.id}},{{n.title|tojson}},{{n.note_date|tojson}},{{n.url|tojson}},{{n.description|tojson}},{{n.subject|tojson}})'>Edit</button><form method="post" action="/admin/delete/{{n.id}}" onsubmit="return confirm('Delete this study note?')"><input type="hidden" name="_csrf" value="{{csrf_token()}}"><button class="btn light" type="submit">Delete</button></form></div></div>{% endfor %}{% else %}<div class="empty">No notes yet. Add your first study link above.</div>{% endif %}
-</section><footer class="footer">Only the admin can manage these links.</footer></main>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>Admin workspace | The Hexagon Institute</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="admin-site">
+<header class="admin-header">
+  <a class="admin-logo" href="/" aria-label="The Hexagon Institute home"><img src="/static/hexagon-logo.svg" alt="The Hexagon Institute"></a>
+  <div class="admin-header-actions">
+    <a class="admin-reader-link" href="/">Open reader site ↗</a>
+    <form method="post" action="/admin/logout">
+      <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+      <button class="admin-signout" type="submit">Sign out</button>
+    </form>
+  </div>
+</header>
+
+<main class="admin-main">
+  <section class="admin-page-title">
+    <div>
+      <div class="admin-kicker">THE HEXAGON INSTITUTE · STAFF AREA</div>
+      <h1>Manage study materials</h1>
+      <p>Publish each note under the correct subject so students can find it easily.</p>
+    </div>
+    <div class="admin-total"><strong>{{notes|length}}</strong><span>published notes</span></div>
+  </section>
+
+  {% with messages=get_flashed_messages(with_categories=true) %}
+    {% for category,message in messages %}<div class="admin-alert {{category}}">{{message}}</div>{% endfor %}
+  {% endwith %}
+
+  <section class="admin-compose-card" id="composer">
+    <div class="compose-heading">
+      <div class="compose-icon">＋</div>
+      <div><div class="admin-kicker">PUBLISH MATERIAL</div><h2 id="formHeading">Add a study note</h2><p>Select the subject first, then add the ChatGPT share link.</p></div>
+    </div>
+    <form method="post" action="/admin/save" id="noteForm">
+      <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+      <input type="hidden" name="id" id="noteId">
+      <div class="admin-form-grid">
+        <div class="admin-field">
+          <label for="subject">Subject <span class="required-mark">*</span></label>
+          <select id="subject" name="subject" required>
+            <option value="">Choose the subject</option>
+            {% for subject in subject_options %}<option value="{{subject}}">{{subject}}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="admin-field">
+          <label for="note_date">Date <span class="required-mark">*</span></label>
+          <input id="note_date" name="note_date" type="date" required>
+        </div>
+        <div class="admin-field admin-field-wide">
+          <label for="title">Note title <span class="required-mark">*</span></label>
+          <input id="title" name="title" maxlength="160" placeholder="e.g. Cell Structure and Functions" required>
+        </div>
+        <div class="admin-field admin-field-wide">
+          <label for="url">ChatGPT share link <span class="required-mark">*</span></label>
+          <input id="url" name="url" type="url" placeholder="https://chatgpt.com/share/..." required>
+        </div>
+        <div class="admin-field admin-field-wide">
+          <label for="description">Private admin note <span class="optional-mark">OPTIONAL · NOT SHOWN TO STUDENTS</span></label>
+          <textarea id="description" name="description" maxlength="1000" placeholder="A short reminder for the admin team"></textarea>
+        </div>
+      </div>
+      <div class="compose-actions">
+        <button class="admin-primary-button" type="submit" id="saveBtn">Publish to subject <span>↗</span></button>
+        <button class="admin-text-button" type="button" onclick="resetForm()">Clear form</button>
+        <span class="compose-hint">Students will see this note under the selected subject.</span>
+      </div>
+    </form>
+  </section>
+
+  <section class="admin-library">
+    <div class="admin-library-heading">
+      <div><div class="admin-kicker">CONTENT LIBRARY</div><h2>Published notes</h2><p>Filter by subject, edit a post, or move existing notes into the right subject.</p></div>
+      <div class="admin-library-count">{{notes|length}} total</div>
+    </div>
+
+    <div class="admin-filter-line">
+      <div class="admin-subject-filters" id="adminSubjectFilters">
+        <button type="button" class="admin-filter active" data-filter="all">All subjects <span>{{notes|length}}</span></button>
+        {% for subject in subject_options %}
+          {% set subject_count = notes|selectattr('subject','equalto',subject)|list|length %}
+          <button type="button" class="admin-filter" data-filter="{{subject}}">{{subject}} <span>{{subject_count}}</span></button>
+        {% endfor %}
+        {% set general_count = notes|selectattr('subject','equalto','General')|list|length %}
+        {% if general_count %}
+          <button type="button" class="admin-filter" data-filter="General">Uncategorised <span>{{general_count}}</span></button>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="admin-list-toolbar">
+      <label class="admin-search"><span>⌕</span><input id="adminSearch" type="search" placeholder="Search titles..." autocomplete="off"></label>
+      <form id="bulkForm" class="bulk-move-form" method="post" action="/admin/bulk-subject">
+        <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+        <label for="bulkSubject" class="sr-only">Move selected notes to subject</label>
+        <select id="bulkSubject" name="bulk_subject" required>
+          <option value="">Move selected to…</option>
+          {% for subject in subject_options %}<option value="{{subject}}">{{subject}}</option>{% endfor %}
+        </select>
+        <button type="submit" class="bulk-move-button" onclick="return confirmBulkMove()">Move selected</button>
+      </form>
+    </div>
+    <div class="bulk-help">Select one or more notes below to reassign them. This is useful for correcting older posts that were saved under the wrong subject.</div>
+
+    <div class="admin-note-list" id="adminNoteList">
+      {% if notes %}
+        {% for n in notes %}
+          <article class="admin-note-row" data-subject="{{n.subject}}" data-title="{{n.title|lower}}">
+            <label class="note-select-wrap" title="Select this note">
+              <input type="checkbox" name="note_ids" value="{{n.id}}" form="bulkForm" class="note-select">
+              <span class="custom-check"></span>
+            </label>
+            <div class="admin-note-main">
+              <div class="admin-note-tags">
+                <span class="admin-note-subject">{{n.subject}}</span>
+                <span class="admin-note-date">{{n.note_date}}</span>
+              </div>
+              <h3>{{n.title}}</h3>
+              {% if n.total_opens %}
+                <div class="admin-view-status viewed"><span></span>{{n.total_opens}} link open{% if n.total_opens != 1 %}s{% endif %} · {{n.reader_devices}} reader device{% if n.reader_devices != 1 %}s{% endif %}</div>
+                <div class="admin-last-viewed">Last opened {{n.last_opened_at.strftime('%b %d, %Y at %I:%M %p UTC')}}</div>
+              {% else %}
+                <div class="admin-view-status not-viewed"><span></span>Not opened yet</div>
+              {% endif %}
+            </div>
+            <div class="admin-note-actions">
+              <a class="admin-open-link" href="{{n.url}}" target="_blank" rel="noopener noreferrer" aria-label="Open {{n.title}} share link">Open link ↗</a>
+              <button class="admin-edit-button" type="button" onclick='editNote({{n.id}},{{n.subject|tojson}},{{n.title|tojson}},{{n.note_date|tojson}},{{n.url|tojson}},{{n.description|tojson}})'>Edit</button>
+              <form method="post" action="/admin/delete/{{n.id}}" onsubmit="return confirm('Delete this study note?')">
+                <input type="hidden" name="_csrf" value="{{csrf_token()}}">
+                <button class="admin-delete-button" type="submit">Delete</button>
+              </form>
+            </div>
+          </article>
+        {% endfor %}
+      {% else %}
+        <div class="admin-empty"><strong>No study notes have been published yet.</strong><span>Your first post will appear here.</span></div>
+      {% endif %}
+      <div class="admin-empty" id="noFilteredNotes" hidden><strong>No notes found.</strong><span>Try another subject or search term.</span></div>
+    </div>
+  </section>
+  <footer class="admin-footer">THE HEXAGON INSTITUTE <span>·</span> ADMIN WORKSPACE</footer>
+</main>
+
 <script>
-function editNote(id,title,day,url,description,subject){document.getElementById("noteId").value=id;document.getElementById("title").value=title;document.getElementById("note_date").value=day;document.getElementById("subject").value=subject||"General";document.getElementById("url").value=url;document.getElementById("description").value=description;document.getElementById("saveBtn").textContent="Save changes";document.getElementById("noteForm").scrollIntoView({behavior:"smooth"})}
-function resetForm(){document.getElementById("noteForm").reset();document.getElementById("noteId").value="";document.getElementById("saveBtn").textContent="Publish note"}
-</script></body></html>
+const filterButtons=[...document.querySelectorAll("[data-filter]")];
+let activeFilter="all";
+function applyFilters(){
+  const query=document.getElementById("adminSearch").value.trim().toLowerCase();
+  let shown=0;
+  document.querySelectorAll(".admin-note-row").forEach(row=>{
+    const subjectMatch=activeFilter==="all"||row.dataset.subject===activeFilter;
+    const textMatch=!query||row.dataset.title.includes(query);
+    const visible=subjectMatch&&textMatch;
+    row.hidden=!visible;
+    if(visible)shown++;
+  });
+  const noResults=document.getElementById("noFilteredNotes");
+  if(noResults)noResults.hidden=shown!==0;
+}
+filterButtons.forEach(button=>button.addEventListener("click",()=>{
+  activeFilter=button.dataset.filter;
+  filterButtons.forEach(item=>item.classList.toggle("active",item===button));
+  applyFilters();
+}));
+document.getElementById("adminSearch").addEventListener("input",applyFilters);
+
+function editNote(id,subject,title,day,url,description){
+  document.getElementById("noteId").value=id;
+  document.getElementById("subject").value=subject||"";
+  document.getElementById("title").value=title;
+  document.getElementById("note_date").value=day;
+  document.getElementById("url").value=url;
+  document.getElementById("description").value=description||"";
+  document.getElementById("formHeading").textContent="Edit study note";
+  document.getElementById("saveBtn").innerHTML='Save changes <span>↗</span>';
+  document.getElementById("composer").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function resetForm(){
+  document.getElementById("noteForm").reset();
+  document.getElementById("noteId").value="";
+  document.getElementById("formHeading").textContent="Add a study note";
+  document.getElementById("saveBtn").innerHTML='Publish to subject <span>↗</span>';
+}
+function confirmBulkMove(){
+  const checked=document.querySelectorAll('.note-select:checked').length;
+  if(!checked){alert("Select at least one note first.");return false;}
+  const target=document.getElementById("bulkSubject").value;
+  if(!target){alert("Choose the subject to move the selected notes into.");return false;}
+  return confirm("Move "+checked+" selected note(s) to "+target+"?");
+}
+</script>
+</body>
+</html>

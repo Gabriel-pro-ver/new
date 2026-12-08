@@ -1,23 +1,274 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fff5d4"><title>Study Notes</title><link rel="stylesheet" href="/static/style.css"></head>
-<body><main class="wrap">
-<header class="top"><a class="brand" href="/">Study<span>Notes.</span></a><div class="eyebrow">A shared learning space</div></header>
-<section id="welcome">
-<div class="hero"><div class="eyebrow">Welcome</div><h1>Good notes.<br>Easy to revisit.</h1><p>A little library of the things worth learning. Choose how you want to enter.</p></div>
-<div class="grid">
-<a class="choice" href="#" id="readerChoice"><div class="symbol">↗</div><h2>Reader</h2><p>Browse study notes and open the original ChatGPT explanations.</p></a>
-<a class="choice" href="/admin/login"><div class="symbol">✦</div><h2>Admin</h2><p>Sign in to add, organise and manage study links.</p></a>
-</div></section>
-<section id="library" hidden><div class="section-head"><div><div class="eyebrow">Your library</div><h2>Study notes</h2></div><div class="eyebrow">Newest first</div></div><div id="notes"><div class="empty">Loading your notes…</div></div></section>
-<footer class="footer">A quiet place for learning, one note at a time.</footer></main>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f4f6fa">
+  <meta name="description" content="The Hexagon Institute learning library — explore shared study notes by subject.">
+  <title>Learning Library | The Hexagon Institute</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="reader-site">
+<header class="site-header">
+  <div class="header-inner">
+    <a class="institute-brand" href="/" aria-label="The Hexagon Institute home">
+      <img src="/static/hexagon-logo.svg" alt="The Hexagon Institute">
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#subjects">Subjects</a>
+      <a href="#library">Study library</a>
+      <a href="https://eligibility.jamb.gov.ng/" target="_blank" rel="noopener noreferrer">JAMB eligibility ↗</a>
+    </nav>
+    <div class="header-actions">
+      <button class="button button-outline button-small" id="editJambTop" type="button">My JAMB subjects</button>
+      <a class="staff-link" href="/admin/login">Staff access <span>↗</span></a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero-section">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-mark"></span> THE HEXAGON INSTITUTE <span class="eyebrow-divider">/</span> LEARNING LIBRARY</div>
+        <h1>Learn with focus.<br><span>Grow with confidence.</span></h1>
+        <p class="hero-description">A shared space for clear explanations, thoughtful study notes and stronger understanding — organised around the subjects that matter to you.</p>
+        <div class="hero-cta">
+          <a class="button button-primary" href="#subjects">Explore subjects <span>↓</span></a>
+          <button class="button button-secondary" id="editJambHero" type="button"><span class="button-spark">✦</span> Personalise my study space</button>
+        </div>
+        <div class="hero-proof"><span class="proof-icon">✓</span> Open learning resources <span class="proof-separator">•</span> Organised by subject <span class="proof-separator">•</span> Easy to revisit</div>
+      </div>
+      <aside class="hero-feature" aria-label="Learning library overview">
+        <div class="feature-topline"><span class="feature-icon">H</span><span>YOUR LEARNING SPACE</span><span class="live-dot"></span></div>
+        <div class="feature-title">One library.<br><strong>Every subject.</strong></div>
+        <p>Find the notes you need, return to them whenever you like, and keep your learning moving forward.</p>
+        <div class="feature-divider"></div>
+        <div class="feature-metrics">
+          <div><strong id="resourceCount">—</strong><span>Study notes</span></div>
+          <div><strong id="subjectCount">25</strong><span>Subjects</span></div>
+        </div>
+        <div class="feature-decoration decoration-one"></div>
+        <div class="feature-decoration decoration-two"></div>
+      </aside>
+    </div>
+    <div class="hero-bottomline"><span>01</span><span>LEARN AT YOUR PACE</span><span class="bottomline-rule"></span><span>THE HEXAGON INSTITUTE</span></div>
+  </section>
+
+  <section class="personalisation-banner" id="personalisationBanner" hidden>
+    <div class="personalisation-icon">✦</div>
+    <div class="personalisation-copy"><strong>Your study focus is saved</strong><span id="savedSubjectsText">Your selected subjects are ready.</span></div>
+    <button class="text-button" id="editJambBanner" type="button">Edit subjects <span>↗</span></button>
+  </section>
+
+  <section class="content-section subject-section" id="subjects">
+    <div class="section-heading">
+      <div><div class="section-kicker">FIND YOUR NEXT LESSON</div><h2>Explore by subject<span class="red-period">.</span></h2><p>Choose a subject to see the study notes shared in that area.</p></div>
+      <div class="heading-note"><span class="heading-note-symbol">⌘</span><span>Tap a subject<br>to explore its notes</span></div>
+    </div>
+    <div class="filter-toolbar">
+      <div class="filter-label">BROWSE</div>
+      <div class="subject-chips" id="subjectFilters" role="group" aria-label="Filter study notes by subject">
+        <button class="subject-chip active" type="button" data-filter="all">All subjects</button>
+        <button class="subject-chip" type="button" data-filter="mine" id="mySubjectsFilter" hidden>My JAMB subjects</button>
+      </div>
+    </div>
+    <div class="subject-note"><span class="subject-note-line"></span><span id="filterDescription">Browse the complete library, or pick a subject that you want to focus on.</span></div>
+  </section>
+
+  <section class="content-section library-section" id="library">
+    <div class="section-heading library-heading">
+      <div><div class="section-kicker">YOUR NEXT STEP STARTS HERE</div><h2 id="libraryHeading">Latest study notes<span class="red-period">.</span></h2><p id="librarySubheading">Fresh resources, ready when you are.</p></div>
+      <div class="library-tools">
+        <label class="search-box"><span class="search-icon">⌕</span><input id="searchInput" type="search" placeholder="Search notes or topics" autocomplete="off"><kbd>⌘ K</kbd></label>
+      </div>
+    </div>
+    <div class="library-meta"><span id="resultCount">Loading notes…</span><span class="sort-label">SORTED BY <strong>NEWEST</strong></span></div>
+    <div id="notes" class="notes-grid" aria-live="polite"><div class="loading-card">Preparing your study library…</div></div>
+  </section>
+
+  <section class="jamb-info-section">
+    <div class="jamb-info-card">
+      <div class="jamb-info-mark">J</div>
+      <div><div class="section-kicker">PREPARING FOR UTME?</div><h2>Make your study time count.</h2><p>Save your subject focus to make it easier to find the lessons you want to revisit. Your choices stay on this device and can be changed whenever you need.</p></div>
+      <button class="button button-dark" id="editJambBottom" type="button">Set my subjects <span>↗</span></button>
+    </div>
+    <p class="official-note">Your selected subjects are a study preference, not an official eligibility check. Always confirm the correct combination for your intended course and institution using <a href="https://eligibility.jamb.gov.ng/" target="_blank" rel="noopener noreferrer">JAMB's IBASS Eligibility Checker ↗</a>.</p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner"><div class="footer-brand"><img src="/static/hexagon-logo.svg" alt="The Hexagon Institute"><span>A place to learn, understand and grow.</span></div><div class="footer-right"><a href="#subjects">Explore subjects</a><a href="/admin/login">Staff access</a><span>© <span id="yearNow"></span> The Hexagon Institute</span></div></div>
+</footer>
+
+<div class="modal-backdrop" id="jambModal" hidden>
+  <section class="jamb-modal" role="dialog" aria-modal="true" aria-labelledby="jambTitle">
+    <button class="modal-close" id="closeJamb" type="button" aria-label="Close subject selection">×</button>
+    <div class="modal-overline"><span class="modal-star">✦</span> PERSONALISE YOUR LEARNING</div>
+    <h2 id="jambTitle">What are you preparing for?</h2>
+    <p class="modal-intro">Choose your UTME subject combination to make your study library easier to navigate. This is optional — you can skip it and change your choices later.</p>
+    <div class="english-required"><span class="required-check">✓</span><div><strong>Use of English</strong><span>Included as the compulsory subject</span></div><span class="required-tag">INCLUDED</span></div>
+    <div class="choice-label"><span>CHOOSE THREE MORE SUBJECTS</span><span id="jambSelectedCount">0 / 3 selected</span></div>
+    <div id="jambOptions" class="jamb-options"></div>
+    <div class="selection-feedback" id="selectionFeedback" aria-live="polite">Choose 3 subjects to save your study focus.</div>
+    <div class="modal-actions"><button class="button button-primary" id="saveJamb" type="button" disabled>Save my subjects <span>→</span></button><button class="skip-button" id="skipJamb" type="button">Skip for now</button></div>
+    <div class="modal-footnote">You can browse all subjects even without saving a combination.</div>
+  </section>
+</div>
+
 <script>
-const welcome=document.getElementById("welcome"),library=document.getElementById("library");
-document.getElementById("readerChoice").addEventListener("click",e=>{e.preventDefault();localStorage.setItem("studyNotesRole","reader");showReader()});
-function showReader(){welcome.hidden=true;library.hidden=false;loadNotes()}
-function esc(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-async function loadNotes(){const box=document.getElementById("notes");try{const res=await fetch("/api/notes",{cache:"no-store"});if(!res.ok)throw Error();const rows=await res.json();if(!rows.length){box.innerHTML='<div class="empty"><div class="empty-mark">✧</div><strong>Your library is ready.</strong><br>New study notes will appear here when they are added.</div>';return}
-const groups={};rows.forEach(n=>(groups[n.note_date]??=[]).push(n));box.innerHTML=Object.entries(groups).map(([d,items])=>{const nice=new Date(d+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});return '<section class="date-group"><div class="date-label">'+esc(nice)+'</div><div class="cards">'+items.map(n=>'<article class="note"><h3>'+esc(n.title)+'</h3><div class="date">'+esc(nice)+'</div><a class="open-link" data-note-id="'+esc(n.id)+'" href="'+esc(n.url)+'" target="_blank" rel="noopener noreferrer"><span>Open study notes</span><span>↗</span></a></article>').join("")+'</div></section>'}).join("")
-}catch(e){box.innerHTML='<div class="empty">We could not load your notes right now. Refresh and try again.</div>'}}
+const SUBJECTS = [
+  "English Language","Mathematics","Biology","Chemistry","Physics","Agricultural Science",
+  "Commerce","Economics","Government","Geography","History","Literature in English",
+  "Christian Religious Studies","Islamic Religious Studies","Igbo","Hausa","Yoruba",
+  "French","Arabic","Art","Music","Home Economics","Principles of Accounts",
+  "Computer Studies","Physical and Health Education"
+];
+const SUBJECT_ICONS = {
+  "English Language":"Aa","Mathematics":"∑","Biology":"⌘","Chemistry":"⚗","Physics":"∆",
+  "Agricultural Science":"⌁","Commerce":"↗","Economics":"₦","Government":"§","Geography":"◎",
+  "History":"◷","Literature in English":"¶","Christian Religious Studies":"✧",
+  "Islamic Religious Studies":"☾","Igbo":"A","Hausa":"A","Yoruba":"A","French":"A",
+  "Arabic":"ع","Art":"◈","Music":"♫","Home Economics":"⌂","Principles of Accounts":"≡",
+  "Computer Studies":"⌘","Physical and Health Education":"＋","General":"✦"
+};
+const welcomeSubjects = SUBJECTS.filter(subject => subject !== "English Language");
+const welcome = document.getElementById("jambModal");
+const optionsBox = document.getElementById("jambOptions");
+const saveButton = document.getElementById("saveJamb");
+const countLabel = document.getElementById("jambSelectedCount");
+const feedback = document.getElementById("selectionFeedback");
+const notesBox = document.getElementById("notes");
+let notes = [];
+let activeFilter = "all";
+let searchTerm = "";
+let jambSelection = new Set([]);
+let savedCombination = readCombination();
+
+function readCombination(){
+  try {
+    const parsed = JSON.parse(localStorage.getItem("hexagonJambSubjects") || "null");
+    return Array.isArray(parsed) && parsed.includes("English Language") ? parsed : [];
+  } catch (_error) { return []; }
+}
+function escapeHtml(value){
+  return String(value).replace(/[&<>"']/g, char => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));
+}
+function openJambModal(){
+  jambSelection = new Set(savedCombination.filter(subject => subject !== "English Language"));
+  renderJambOptions();
+  welcome.hidden = false;
+  document.body.classList.add("modal-open");
+  setTimeout(()=>document.getElementById("closeJamb").focus(),30);
+}
+function closeJambModal(){
+  welcome.hidden = true;
+  document.body.classList.remove("modal-open");
+}
+function renderJambOptions(){
+  optionsBox.innerHTML = welcomeSubjects.map(subject =>
+    '<button class="jamb-option '+(jambSelection.has(subject)?"selected":"")+'" type="button" data-subject="'+escapeHtml(subject)+'" aria-pressed="'+jambSelection.has(subject)+'"><span class="option-check">'+(jambSelection.has(subject)?"✓":"+")+'</span>'+escapeHtml(subject)+'</button>'
+  ).join("");
+  const count = jambSelection.size;
+  countLabel.textContent = count+" / 3 selected";
+  saveButton.disabled = count !== 3;
+  feedback.textContent = count === 3 ? "Your subject focus is ready to save." : "Choose "+(3-count)+" more subject"+(3-count===1?"":"s")+".";
+}
+optionsBox.addEventListener("click", event => {
+  const button = event.target.closest("[data-subject]");
+  if(!button) return;
+  const subject = button.dataset.subject;
+  if(jambSelection.has(subject)) jambSelection.delete(subject);
+  else if(jambSelection.size < 3) jambSelection.add(subject);
+  renderJambOptions();
+});
+saveButton.addEventListener("click",()=>{
+  if(jambSelection.size !== 3) return;
+  savedCombination = ["English Language",...Array.from(jambSelection)];
+  localStorage.setItem("hexagonJambSubjects",JSON.stringify(savedCombination));
+  localStorage.setItem("hexagonJambPromptSeen","saved");
+  updatePersonalisation();
+  activeFilter = "mine";
+  renderFilters();
+  renderNotes();
+  closeJambModal();
+});
+function skipJamb(){
+  localStorage.setItem("hexagonJambPromptSeen","skipped");
+  closeJambModal();
+}
+document.getElementById("skipJamb").addEventListener("click",skipJamb);
+document.getElementById("closeJamb").addEventListener("click",skipJamb);
+welcome.addEventListener("click",event=>{if(event.target===welcome)skipJamb()});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!welcome.hidden)skipJamb()});
+
+function updatePersonalisation(){
+  const banner = document.getElementById("personalisationBanner");
+  const hasSelection = savedCombination.length === 4;
+  banner.hidden = !hasSelection;
+  if(hasSelection){
+    document.getElementById("savedSubjectsText").textContent = savedCombination.join(" · ");
+    document.getElementById("mySubjectsFilter").hidden = false;
+  } else {
+    document.getElementById("mySubjectsFilter").hidden = true;
+    if(activeFilter==="mine") activeFilter="all";
+  }
+}
+function renderFilters(){
+  const container = document.getElementById("subjectFilters");
+  const topButtons = '<button class="subject-chip '+(activeFilter==="all"?"active":"")+'" type="button" data-filter="all">All subjects</button>' +
+    (savedCombination.length===4 ? '<button class="subject-chip my-filter '+(activeFilter==="mine"?"active":"")+'" type="button" data-filter="mine">✦ My JAMB subjects</button>' : "");
+  const subjectButtons = SUBJECTS.map(subject =>
+    '<button class="subject-chip '+(activeFilter===subject?"active":"")+'" type="button" data-filter="'+escapeHtml(subject)+'">'+escapeHtml(subject)+'</button>'
+  ).join("");
+  container.innerHTML = topButtons + subjectButtons;
+  container.querySelectorAll("[data-filter]").forEach(button=>{
+    button.addEventListener("click",()=>{
+      activeFilter = button.dataset.filter;
+      renderFilters();
+      renderNotes();
+    });
+  });
+  const description = activeFilter==="all" ? "Browse the complete library, or pick a subject that you want to focus on." :
+    activeFilter==="mine" ? "Showing notes for your saved UTME subject combination." :
+    "Showing study notes filed under "+activeFilter+".";
+  document.getElementById("filterDescription").textContent=description;
+}
+function filteredNotes(){
+  return notes.filter(note=>{
+    const subjectMatch = activeFilter==="all" ||
+      (activeFilter==="mine" ? savedCombination.includes(note.subject) : note.subject===activeFilter);
+    const query = searchTerm.toLowerCase();
+    const searchMatch = !query || (note.title+" "+note.subject).toLowerCase().includes(query);
+    return subjectMatch && searchMatch;
+  });
+}
+function renderNotes(){
+  const visible = filteredNotes();
+  document.getElementById("resultCount").textContent = visible.length+" "+(visible.length===1?"study note":"study notes")+" found";
+  document.getElementById("resourceCount").textContent = notes.length;
+  document.getElementById("subjectCount").textContent = SUBJECTS.length;
+  if(!visible.length){
+    const noNotesText = activeFilter==="all" ? "There are no study notes here just yet." :
+      activeFilter==="mine" ? "No notes have been added for your selected JAMB subjects yet." :
+      "No "+escapeHtml(activeFilter)+" notes have been shared yet.";
+    notesBox.innerHTML = '<div class="empty-library"><div class="empty-library-icon">✦</div><h3>Your next lesson is on its way.</h3><p>'+noNotesText+' Try another subject or check back soon.</p><button class="button button-outline" type="button" id="showAllNotes">View all subjects</button></div>';
+    document.getElementById("showAllNotes").addEventListener("click",()=>{activeFilter="all";searchTerm="";document.getElementById("searchInput").value="";renderFilters();renderNotes()});
+    return;
+  }
+  const groups = {};
+  visible.forEach(note=>(groups[note.note_date]??=[]).push(note));
+  notesBox.innerHTML = Object.entries(groups).map(([day,items])=>{
+    const nice = new Date(day+"T12:00:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+    return '<section class="date-group"><div class="date-group-label"><span>'+escapeHtml(nice)+'</span><span class="date-group-count">'+items.length+' '+(items.length===1?"RESOURCE":"RESOURCES")+'</span></div><div class="notes-grid">'+items.map(note=>
+      '<article class="note-card"><div class="note-card-top"><span class="note-subject">'+escapeHtml(note.subject||"General")+'</span><span class="note-card-mark">H</span></div><h3>'+escapeHtml(note.title)+'</h3><div class="note-card-date">'+escapeHtml(nice)+'</div><a class="note-open" data-note-id="'+escapeHtml(note.id)+'" href="'+escapeHtml(note.url)+'" target="_blank" rel="noopener noreferrer"><span>Open study notes</span><span class="open-arrow">↗</span></a></article>'
+    ).join("")+'</div></section>';
+  }).join("");
+  attachOpenTracking();
+}
 function getReaderId(){
   let id=localStorage.getItem("studyNotesReaderId");
   if(!id){
@@ -28,7 +279,7 @@ function getReaderId(){
   return id;
 }
 function attachOpenTracking(){
-  document.querySelectorAll(".open-link[data-note-id]").forEach(link=>{
+  document.querySelectorAll(".note-open[data-note-id]").forEach(link=>{
     link.addEventListener("click",()=>{
       const payload=JSON.stringify({reader_id:getReaderId()});
       fetch("/api/notes/"+encodeURIComponent(link.dataset.noteId)+"/opened",{
@@ -37,7 +288,30 @@ function attachOpenTracking(){
     });
   });
 }
-const originalLoadNotes=loadNotes;
-loadNotes=async function(){await originalLoadNotes();attachOpenTracking();}
-if(localStorage.getItem("studyNotesRole")==="reader")showReader();
-</script></body></html>
+async function loadNotes(){
+  try {
+    const response = await fetch("/api/notes",{cache:"no-store"});
+    if(!response.ok) throw new Error("Could not load notes");
+    notes = await response.json();
+    notes.sort((a,b)=>b.note_date.localeCompare(a.note_date));
+    renderNotes();
+  } catch(_error){
+    notesBox.innerHTML='<div class="empty-library"><div class="empty-library-icon">!</div><h3>We could not load the library.</h3><p>Please refresh and try again.</p></div>';
+    document.getElementById("resultCount").textContent="Library unavailable";
+  }
+}
+document.getElementById("searchInput").addEventListener("input",event=>{
+  searchTerm=event.target.value.trim();
+  renderNotes();
+});
+["editJambTop","editJambHero","editJambBanner","editJambBottom"].forEach(id=>{
+  document.getElementById(id).addEventListener("click",openJambModal);
+});
+document.getElementById("yearNow").textContent=new Date().getFullYear();
+updatePersonalisation();
+renderFilters();
+loadNotes();
+if(!localStorage.getItem("hexagonJambPromptSeen")) setTimeout(openJambModal,450);
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7fa">
+  <title>{{ subject }} | The Hexagon Institute</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="reader-site subject-page page-enter">
+<header class="simple-header">
+  <a class="simple-logo" href="/" aria-label="The Hexagon Institute home"><img src="/static/hexagon-logo.svg" alt="The Hexagon Institute"></a>
+  <a class="staff-entry" href="/admin/login">Staff access</a>
+</header>
+
+<main class="subject-detail-main">
+  <a class="back-subjects" href="/"><span>←</span> All subjects</a>
+  <section class="detail-heading">
+    <div class="detail-overline">THE HEXAGON INSTITUTE <span>·</span> STUDY MATERIALS</div>
+    <h1 id="subjectTitle">{{ subject }}</h1>
+    <p id="subjectDescription">Study notes and learning materials for this subject.</p>
+  </section>
+
+  <section class="detail-library">
+    <div class="detail-library-heading">
+      <div><h2>Available notes</h2><span id="notesCount">Loading materials…</span></div>
+      <label class="detail-search">
+        <span aria-hidden="true">⌕</span>
+        <input id="searchNotes" type="search" placeholder="Search notes" autocomplete="off" aria-label="Search notes">
+      </label>
+    </div>
+    <div class="detail-notes-grid" id="subjectNotes" aria-live="polite">
+      <div class="loading-card">Loading study materials…</div>
+    </div>
+  </section>
+</main>
+
+<footer class="simple-footer">THE HEXAGON INSTITUTE <span>·</span> LEARNING LIBRARY</footer>
+
+<script>
+const SUBJECT = {{ subject|tojson }};
+const ALIASES = {
+  "Agriculture":["Agriculture","Agricultural Science"],
+  "Igbo Language":["Igbo Language","Igbo"],
+  "Hausa Language":["Hausa Language","Hausa"],
+  "Yoruba Language":["Yoruba Language","Yoruba"]
+};
+const notesContainer=document.getElementById("subjectNotes");
+let subjectNotes=[];
+let searchTerm="";
+
+function esc(value){
+  return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function readerId(){
+  let id=localStorage.getItem("studyNotesReaderId");
+  if(!id){
+    id=(window.crypto&&crypto.randomUUID)?crypto.randomUUID().replace(/-/g,""):
+      Array.from({length:40},()=>Math.floor(Math.random()*16).toString(16)).join("");
+    localStorage.setItem("studyNotesReaderId",id);
+  }
+  return id;
+}
+function trackClicks(){
+  document.querySelectorAll(".detail-open[data-note-id]").forEach(link=>{
+    link.addEventListener("click",()=>{
+      fetch("/api/notes/"+encodeURIComponent(link.dataset.noteId)+"/opened",{
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({reader_id:readerId()}),
+        keepalive:true
+      }).catch(()=>{});
+    });
+  });
+}
+function renderNotes(){
+  const query=searchTerm.toLowerCase();
+  const visible=subjectNotes.filter(note=>(note.title+" "+(note.subject||"")).toLowerCase().includes(query));
+  document.getElementById("notesCount").textContent=visible.length+" "+(visible.length===1?"study note":"study notes");
+  if(!visible.length){
+    const message=subjectNotes.length===0
+      ? "No study notes have been posted for this subject yet."
+      : "No notes match your search. Try another title or topic.";
+    notesContainer.innerHTML='<div class="detail-empty"><div class="detail-empty-mark">H</div><strong>'+esc(message)+'</strong><span>New learning materials will appear here when they are published.</span><a href="/" class="back-empty">Browse another subject</a></div>';
+    return;
+  }
+  const ordered=[...visible].sort((a,b)=>b.note_date.localeCompare(a.note_date));
+  notesContainer.innerHTML=ordered.map(note=>{
+    const day=new Date(note.note_date+"T12:00:00").toLocaleDateString(undefined,{
+      weekday:"short",day:"numeric",month:"long",year:"numeric"
+    });
+    return '<article class="detail-note-card"><div class="detail-note-meta"><span class="detail-subject-pill">'+esc(note.subject||SUBJECT)+'</span><span class="detail-date">'+esc(day)+'</span></div><h3>'+esc(note.title)+'</h3><a class="detail-open" data-note-id="'+esc(note.id)+'" href="'+esc(note.url)+'" target="_blank" rel="noopener noreferrer"><span>Open study notes</span><span aria-hidden="true">↗</span></a></article>';
+  }).join("");
+  trackClicks();
+}
+async function loadNotes(){
+  try{
+    const response=await fetch("/api/notes",{cache:"no-store"});
+    if(!response.ok)throw new Error("Could not fetch notes");
+    const all=await response.json();
+    if(SUBJECT==="All subjects"){
+      subjectNotes=all;
+      document.getElementById("subjectDescription").textContent="All shared study notes, organised by date.";
+    }else{
+      const names=ALIASES[SUBJECT]||[SUBJECT];
+      subjectNotes=all.filter(note=>names.includes(note.subject));
+      document.getElementById("subjectDescription").textContent="Study notes and learning materials for "+SUBJECT+".";
+    }
+    renderNotes();
+  }catch(_error){
+    document.getElementById("notesCount").textContent="Unable to load";
+    notesContainer.innerHTML='<div class="detail-empty"><strong>We could not load these study notes.</strong><span>Please refresh the page and try again.</span><a href="/" class="back-empty">Back to subjects</a></div>';
+  }
+}
+document.getElementById("searchNotes").addEventListener("input",event=>{
+  searchTerm=event.target.value.trim();
+  renderNotes();
+});
+loadNotes();
+</script>
+</body>
+</html>

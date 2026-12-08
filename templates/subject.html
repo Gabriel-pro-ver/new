@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#f5f7fa">
   <title>{{ subject }} | The Hexagon Institute</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body class="reader-site subject-page page-enter">
@@ -26,7 +27,7 @@
       <div><h2>Available notes</h2><span id="notesCount">Loading materials…</span></div>
       <label class="detail-search">
         <span aria-hidden="true">⌕</span>
-        <input id="searchNotes" type="search" placeholder="Search notes" autocomplete="off" aria-label="Search notes">
+        <input id="searchNotes" type="search" placeholder="Search title, topic or exam" autocomplete="off" aria-label="Search notes, topics and exam categories">
       </label>
     </div>
     <div class="detail-notes-grid" id="subjectNotes" aria-live="polite">
@@ -50,7 +51,7 @@ let subjectNotes=[];
 let searchTerm="";
 
 function esc(value){
-  return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 function readerId(){
   let id=localStorage.getItem("studyNotesReaderId");
@@ -65,17 +66,18 @@ function trackClicks(){
   document.querySelectorAll(".detail-open[data-note-id]").forEach(link=>{
     link.addEventListener("click",()=>{
       fetch("/api/notes/"+encodeURIComponent(link.dataset.noteId)+"/opened",{
-        method:"POST",
-        headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({reader_id:readerId()}),
-        keepalive:true
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({reader_id:readerId()}),keepalive:true
       }).catch(()=>{});
     });
   });
 }
 function renderNotes(){
   const query=searchTerm.toLowerCase();
-  const visible=subjectNotes.filter(note=>(note.title+" "+(note.subject||"")).toLowerCase().includes(query));
+  const visible=subjectNotes.filter(note=>{
+    const searchable=[note.title,note.topic_tag,note.class_level,note.exam_type,note.excerpt].join(" ").toLowerCase();
+    return searchable.includes(query);
+  });
   document.getElementById("notesCount").textContent=visible.length+" "+(visible.length===1?"study note":"study notes");
   if(!visible.length){
     const message=subjectNotes.length===0
@@ -89,7 +91,17 @@ function renderNotes(){
     const day=new Date(note.note_date+"T12:00:00").toLocaleDateString(undefined,{
       weekday:"short",day:"numeric",month:"long",year:"numeric"
     });
-    return '<article class="detail-note-card"><div class="detail-note-meta"><span class="detail-subject-pill">'+esc(note.subject||SUBJECT)+'</span><span class="detail-date">'+esc(day)+'</span></div><h3>'+esc(note.title)+'</h3><a class="detail-open" data-note-id="'+esc(note.id)+'" href="'+esc(note.url)+'" target="_blank" rel="noopener noreferrer"><span>Open study notes</span><span aria-hidden="true">↗</span></a></article>';
+    const tags=[note.topic_tag,note.class_level,note.exam_type].filter(Boolean)
+      .map(tag=>'<span class="detail-meta-pill">'+esc(tag)+'</span>').join("");
+    const excerpt=note.excerpt?'<p class="detail-note-excerpt">'+esc(note.excerpt)+(note.excerpt.length>=220?"…":"")+'</p>':"";
+    let actions="";
+    if(note.has_content){
+      actions+='<a class="detail-open" data-note-id="'+esc(note.id)+'" href="/note/'+esc(note.id)+'"><span>Read note on this site</span><span aria-hidden="true">→</span></a>';
+    }
+    if(note.url){
+      actions+='<a class="detail-open detail-open-secondary" data-note-id="'+esc(note.id)+'" href="'+esc(note.url)+'" target="_blank" rel="noopener noreferrer"><span>Open external explanation</span><span aria-hidden="true">↗</span></a>';
+    }
+    return '<article class="detail-note-card"><div class="detail-note-meta"><span class="detail-subject-pill">'+esc(note.subject||SUBJECT)+'</span><span class="detail-date">'+esc(day)+'</span></div><h3>'+esc(note.title)+'</h3>'+(tags?'<div class="detail-meta-tags">'+tags+'</div>':"")+excerpt+'<div class="detail-note-actions">'+actions+'</div></article>';
   }).join("");
   trackClicks();
 }
@@ -100,7 +112,7 @@ async function loadNotes(){
     const all=await response.json();
     if(SUBJECT==="All subjects"){
       subjectNotes=all;
-      document.getElementById("subjectDescription").textContent="All shared study notes, organised by date.";
+      document.getElementById("subjectDescription").textContent="All published study notes and learning materials, organised by date.";
     }else{
       const names=ALIASES[SUBJECT]||[SUBJECT];
       subjectNotes=all.filter(note=>names.includes(note.subject));

@@ -63,7 +63,7 @@ function readerId(){
   return id;
 }
 function trackClicks(){
-  document.querySelectorAll(".detail-open[data-note-id]").forEach(link=>{
+  document.querySelectorAll(".detail-open[data-note-id][target=\"_blank\"]").forEach(link=>{
     link.addEventListener("click",()=>{
       fetch("/api/notes/"+encodeURIComponent(link.dataset.noteId)+"/opened",{
         method:"POST",headers:{"Content-Type":"application/json"},

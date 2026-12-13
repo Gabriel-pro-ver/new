@@ -23,3 +23,8 @@ The study library and note-open tracking remain on the existing PostgreSQL conne
 4. Redeploy the Render service. The feedback area appears at the bottom of published study notes once the Supabase connection is configured.
 
 Students submit through the Flask API using an anonymous reader-device identifier. Ratings are limited to one current response per reader and study note; a learner can change their rating by submitting again from the same browser.
+
+
+### Learner-facing material pages
+
+Every published material now opens on a Hexagon landing page first. Add an optional learner-facing subtitle and description in the admin composer; these are shown separately from the private staff note. The landing page contains the action link to the external ChatGPT resource, any native study note, and the learner feedback/request forms below the learning content.

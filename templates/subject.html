@@ -24,7 +24,7 @@
 
   <section class="detail-library">
     <div class="detail-library-heading">
-      <div><h2>Available notes</h2><span id="notesCount">Loading materials…</span></div>
+      <div><h2>Available learning materials</h2><span id="notesCount">Loading materials…</span></div>
       <label class="detail-search">
         <span aria-hidden="true">⌕</span>
         <input id="searchNotes" type="search" placeholder="Search title, topic or exam" autocomplete="off" aria-label="Search notes, topics and exam categories">
@@ -68,10 +68,10 @@ function renderNotes(){
     const searchable=[note.title,note.topic_tag,note.class_level,note.exam_type,note.excerpt].join(" ").toLowerCase();
     return searchable.includes(query);
   });
-  document.getElementById("notesCount").textContent=visible.length+" "+(visible.length===1?"study note":"study notes");
+  document.getElementById("notesCount").textContent=visible.length+" "+(visible.length===1?"learning material":"learning materials");
   if(!visible.length){
     const message=subjectNotes.length===0
-      ? "No study notes have been posted for this subject yet."
+      ? "No learning materials have been posted for this subject yet."
       : "No notes match your search. Try another title or topic.";
     notesContainer.innerHTML='<div class="detail-empty"><div class="detail-empty-mark">H</div><strong>'+esc(message)+'</strong><span>New learning materials will appear here when they are published.</span><a href="/" class="back-empty">Browse another subject</a></div>';
     return;

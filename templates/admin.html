@@ -76,6 +76,81 @@
         </div>
       </section>
     {% endif %}
+    <section class="learning-feedback-admin" aria-label="Learner feedback and explanation requests">
+      <div class="analytics-heading">
+        <div>
+          <div class="admin-kicker">LEARNER VOICE</div>
+          <h2>Explanation feedback and requests</h2>
+          <p>Student responses are anonymous and connected to the material they viewed.</p>
+        </div>
+      </div>
+      {% if not feedback_store_enabled %}
+        <div class="feedback-config-notice">
+          <strong>Connect Supabase to receive learner feedback</strong>
+          <span>{{feedback_store_error}}</span>
+        </div>
+      {% elif feedback_store_error %}
+        <div class="feedback-config-notice is-error">
+          <strong>Supabase could not load learner feedback</strong>
+          <span>{{feedback_store_error}}</span>
+        </div>
+      {% else %}
+        <div class="analytics-stats feedback-stats">
+          <article class="analytics-stat"><span>Ratings received</span><strong>{{feedback_total}}</strong><small>One current rating per reader and material</small></article>
+          <article class="analytics-stat"><span>Further explanation requests</span><strong>{{explanation_request_total}}</strong><small>Questions and requests from students</small></article>
+          <article class="analytics-stat"><span>Topic suggestions</span><strong>{{topic_suggestion_total}}</strong><small>Ideas for future learning materials</small></article>
+        </div>
+        <div class="analytics-columns feedback-admin-columns">
+          <section class="analytics-panel">
+            <h3>Feedback by study material</h3>
+            {% if feedback_by_note %}
+              <div class="analytics-rank-list">
+                {% for item in feedback_by_note %}
+                  <div class="analytics-rank-row feedback-rank-row">
+                    <span>{{item.title}}</span><strong>{{item.total}} ratings</strong>
+                    <small>{{item.subject}}{% if item.topic_tag %} · {{item.topic_tag}}{% endif %}</small>
+                    <small>Very helpful: {{item.very_helpful}} · Somewhat helpful: {{item.somewhat_helpful}} · Still unclear: {{item.still_dont_understand}}</small>
+                  </div>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="analytics-empty">Student ratings will appear here after learners respond to a study material.</p>
+            {% endif %}
+          </section>
+          <section class="analytics-panel">
+            <h3>Requests for further explanation</h3>
+            {% if recent_explanation_requests %}
+              <div class="feedback-submission-list">
+                {% for item in recent_explanation_requests %}
+                  <article class="feedback-submission">
+                    <div class="feedback-submission-heading"><strong>{{item.request_label}}</strong><span>{{item.subject}}</span></div>
+                    <p>{{item.message}}</p>
+                    <small>{{item.note_title}}{% if item.topic_tag %} · {{item.topic_tag}}{% endif %} · {{item.created_at|replace('T',' ')|truncate(16, true, '')}}</small>
+                  </article>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="analytics-empty">Student questions and requests will appear here.</p>
+            {% endif %}
+          </section>
+          <section class="analytics-panel">
+            <h3>Suggested topics</h3>
+            {% if recent_topic_suggestions %}
+              <div class="feedback-submission-list">
+                {% for item in recent_topic_suggestions %}
+                  <article class="feedback-submission">
+                    <div class="feedback-submission-heading"><strong>{{item.topic}}</strong><span>{{item.subject}}</span></div>
+                    <small>{% if item.class_level %}{{item.class_level}} · {% endif %}{{item.created_at|replace('T',' ')|truncate(16, true, '')}}</small>
+                  </article>
+                {% endfor %}
+              </div>
+            {% else %}
+              <p class="analytics-empty">Topic suggestions from students will appear here.</p>
+            {% endif %}
+          </section>
+        </div>
+      {% endif %}
+    </section>
   </section>
 
   <section class="admin-compose-card" id="composer">

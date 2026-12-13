@@ -118,7 +118,7 @@
                 throw new Error("The study formatter could not be loaded.");
               }
 
-              source = source.replace(/[\\u200B-\\u200F\\uFEFF]/g, "").replace(/\\u00A0/g, " ");
+              source = source.replace(/[\u200B-\u200F\uFEFF]/g, "").replace(/\u00A0/g, " ");
               source = normalizeMath(convertTabTables(source));
               // Start a numbered section on a new line when rich-text pasting flattened it.
               source = source.replace(/([.!?])\s{2,}(\d+\.\s+[A-Z])/g, "$1\n\n$2");

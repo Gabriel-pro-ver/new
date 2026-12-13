@@ -7,6 +7,20 @@
   <title>{{note.title}} | The Hexagon Institute</title>
   <link rel="icon" type="image/svg+xml" sizes="any" href="/static/favicon.svg?v=2">
   <link rel="stylesheet" href="/static/style.css">
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [["\\\\(","\\\\)"]],
+        displayMath: [["\\\\[","\\\\]"], ["$","$"]],
+        processEscapes: true
+      },
+      options: { skipHtmlTags: ["script","noscript","style","textarea","pre","code"] },
+      startup: { typeset: false }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 </head>
 <body class="reader-site note-reading-page page-enter">
 <header class="simple-header">
@@ -43,7 +57,92 @@
     {% if note.content %}
       <section class="note-native-content">
         <h2>Study note</h2>
-        <div class="note-reading-body">{{note.content}}</div>
+        <div class="note-reading-body markdown-content" id="studyNoteContent" aria-live="polite"></div>
+        <script type="application/json" id="studyNoteSource">{{note.content|tojson}}</script>
+        <script>
+          document.addEventListener("DOMContentLoaded", async () => {
+            const target = document.getElementById("studyNoteContent");
+            const sourceNode = document.getElementById("studyNoteSource");
+            if (!target || !sourceNode) return;
+
+            let source = "";
+            try {
+              source = JSON.parse(sourceNode.textContent || '""');
+            } catch (_error) {
+              target.textContent = sourceNode.textContent || "";
+              return;
+            }
+
+            function convertTabTables(text) {
+              const lines = text.replace(/\\r/g, "").split("\\n");
+              const output = [];
+              for (let i = 0; i < lines.length;) {
+                if (!lines[i].includes("\\t")) {
+                  output.push(lines[i++]);
+                  continue;
+                }
+                const rows = [];
+                while (i < lines.length && lines[i].includes("\\t")) {
+                  rows.push(lines[i].split("\\t").map(cell => cell.trim()));
+                  i++;
+                }
+                if (rows.length < 2 || rows.some(row => row.length < 2)) {
+                  output.push(...rows.map(row => row.join("\\t")));
+                  continue;
+                }
+                const width = Math.max(...rows.map(row => row.length));
+                const formatRow = row => "| " + Array.from({length: width}, (_, index) =>
+                  (row[index] || "").replace(/\\|/g, "\\\\|")
+                ).join(" | ") + " |";
+                output.push(formatRow(rows[0]));
+                output.push("| " + Array(width).fill("---").join(" | ") + " |");
+                output.push(...rows.slice(1).map(formatRow));
+              }
+              return output.join("\\n");
+            }
+
+            function normalizeMath(text) {
+              // Some pasted content contains JSON-escaped math delimiters (\\( ... \\)).
+              text = text.replace(/\\\\([()[\\]])/g, "\\\\$1");
+              // Within math, an escaped underscore is usually an intended subscript in pasted formulas.
+              return text.replace(/\\\\\\((([\\s\\S]*?)\\\\\\)|\\\\\\[([\\s\\S]*?)\\\\\\])/g,
+                match => match.replace(/\\\\_/g, "_"));
+            }
+
+            function escapeHtml(value) {
+              return value.replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+            }
+
+            try {
+              if (!window.marked || !window.DOMPurify) throw new Error("The study formatter is unavailable.");
+
+              source = normalizeMath(convertTabTables(source));
+              // A doubled space before a numbered section is often produced by pasted rich text.
+              source = source.replace(/([.!?])\\s{2,}(\\d+\\.\\s+[A-Z])/g, "$1\\n\\n$2");
+
+              const mathParts = [];
+              source = source.replace(/\\\\\\[[\\s\\S]*?\\\\\\]|\\\\\\([\\s\\S]*?\\\\\\)/g, formula => {
+                const token = "HEXAGONMATHPLACEHOLDER" + mathParts.length + "END";
+                mathParts.push(formula);
+                return token;
+              });
+
+              let html = window.marked.parse(source, { gfm: true, breaks: true });
+              html = html.replace(/HEXAGONMATHPLACEHOLDER(\\d+)END/g, (_match, index) =>
+                escapeHtml(mathParts[Number(index)] || ""));
+              target.innerHTML = window.DOMPurify.sanitize(html);
+
+              if (window.MathJax && window.MathJax.typesetPromise) {
+                await window.MathJax.typesetPromise([target]);
+              }
+            } catch (error) {
+              console.error("Study note formatting failed:", error);
+              target.textContent = source;
+              target.classList.add("formatting-fallback");
+            }
+          });
+        </script>
       </section>
     {% endif %}
     {% if feedback_enabled %}

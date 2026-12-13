@@ -11,3 +11,15 @@ A responsive Flask app for sharing dated ChatGPT study links.
 Set all secrets only in the Render service environment. Do not commit credentials to this repository.
 
 The app uses PostgreSQL when `DATABASE_URL` is configured. Reader mode is read-only and remembers its choice in the browser. Admin writes require a server-side authenticated session and CSRF token.
+
+
+## Learner feedback (Supabase)
+
+The study library and note-open tracking remain on the existing PostgreSQL connection. Learner ratings, requests for another explanation, and topic suggestions are stored in Supabase.
+
+1. Run the SQL file at supabase/migrations/202612130001_learning_feedback.sql in the Supabase SQL Editor.
+2. In the Render web service, add SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY as environment variables.
+3. Keep the service-role key server-side. Do not add it to browser JavaScript or commit it to this repository.
+4. Redeploy the Render service. The feedback area appears at the bottom of published study notes once the Supabase connection is configured.
+
+Students submit through the Flask API using an anonymous reader-device identifier. Ratings are limited to one current response per reader and study note; a learner can change their rating by submitting again from the same browser.

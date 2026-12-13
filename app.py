@@ -3,6 +3,14 @@ from contextlib import contextmanager
 from datetime import date
 from functools import wraps
 from urllib.parse import urlparse
+from datetime import datetime, timezone
+from feedback_store import (
+    is_configured as feedback_store_configured,
+    insert_row as feedback_insert_row,
+    upsert_row as feedback_upsert_row,
+    too_many_recent_submissions,
+    get_admin_context as feedback_admin_context,
+)
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, session, url_for
 
 app = Flask(__name__)
@@ -126,7 +134,7 @@ def note_page(note_id):
         abort(404)
     note = dict(note)
     note["note_date"] = note["note_date"].isoformat()
-    return render_template("note.html", note=note)
+    return render_template("note.html", note=note, feedback_enabled=feedback_store_configured())
 
 @app.get("/api/subjects")
 def api_subjects():
@@ -151,7 +159,7 @@ def api_notes():
 def record_note_opened(note_id):
     payload = request.get_json(silent=True) or {}
     reader_id = str(payload.get("reader_id", ""))
-    if not re.fullmatch(r"[A-Za-z0-9_-]{20,80}", reader_id):
+    if not valid_reader_id(reader_id):
         return jsonify(error="Invalid reader identifier"), 400
     with db() as conn:
         exists = run(conn, "SELECT id FROM notes WHERE id=? AND status='published'", (note_id,)).fetchone()
@@ -164,6 +172,129 @@ def record_note_opened(note_id):
                        open_count=note_views.open_count + 1""",
             (note_id, reader_id))
     return jsonify(recorded=True), 200
+
+
+def valid_reader_id(reader_id):
+    return bool(re.fullmatch(r"[A-Za-z0-9_-]{20,80}", str(reader_id or "")))
+
+
+def published_note_context(note_id):
+    with db() as conn:
+        row = run(conn, """SELECT id,title,subject,topic_tag,class_level
+                           FROM notes WHERE id=? AND status='published'""",
+                  (note_id,)).fetchone()
+    return dict(row) if row else None
+
+
+@app.post("/api/notes/<int:note_id>/feedback")
+def submit_explanation_feedback(note_id):
+    if not feedback_store_configured():
+        return jsonify(error="Feedback is temporarily unavailable."), 503
+    payload = request.get_json(silent=True) or {}
+    reader_id = str(payload.get("reader_id", ""))
+    rating = str(payload.get("rating", ""))
+    allowed_ratings = {"very_helpful", "somewhat_helpful", "still_dont_understand"}
+    if not valid_reader_id(reader_id):
+        return jsonify(error="Please refresh the page and try again."), 400
+    if rating not in allowed_ratings:
+        return jsonify(error="Choose one of the feedback options."), 400
+
+    note = published_note_context(note_id)
+    if not note:
+        return jsonify(error="Study material not found."), 404
+
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        feedback_upsert_row("explanation_feedback", {
+            "note_id": note["id"],
+            "note_title": note["title"],
+            "subject": note["subject"],
+            "topic_tag": note.get("topic_tag") or "",
+            "reader_id": reader_id,
+            "rating": rating,
+            "updated_at": now,
+        }, "note_id,reader_id")
+    except Exception:
+        app.logger.exception("Unable to save explanation feedback")
+        return jsonify(error="We could not save your feedback. Please try again."), 502
+    return jsonify(saved=True), 200
+
+
+@app.post("/api/notes/<int:note_id>/explanation-requests")
+def submit_explanation_request(note_id):
+    if not feedback_store_configured():
+        return jsonify(error="Requests are temporarily unavailable."), 503
+    payload = request.get_json(silent=True) or {}
+    reader_id = str(payload.get("reader_id", ""))
+    message = str(payload.get("message", "")).strip()
+    request_kind = str(payload.get("request_kind", ""))
+    allowed_kinds = {"more_detail", "different_approach", "question"}
+
+    if not valid_reader_id(reader_id):
+        return jsonify(error="Please refresh the page and try again."), 400
+    if request_kind not in allowed_kinds:
+        return jsonify(error="Choose what kind of help you need."), 400
+    if len(message) < 3 or len(message) > 1200:
+        return jsonify(error="Please enter a message between 3 and 1,200 characters."), 400
+
+    note = published_note_context(note_id)
+    if not note:
+        return jsonify(error="Study material not found."), 404
+
+    try:
+        if too_many_recent_submissions("explanation_requests", reader_id, limit=4, window_minutes=60):
+            return jsonify(error="You have sent several requests recently. Please try again later."), 429
+        feedback_insert_row("explanation_requests", {
+            "note_id": note["id"],
+            "note_title": note["title"],
+            "subject": note["subject"],
+            "topic_tag": note.get("topic_tag") or "",
+            "reader_id": reader_id,
+            "request_kind": request_kind,
+            "message": message,
+        })
+    except Exception:
+        app.logger.exception("Unable to save explanation request")
+        return jsonify(error="We could not send your request. Please try again."), 502
+    return jsonify(saved=True), 201
+
+
+@app.post("/api/topic-suggestions")
+def submit_topic_suggestion():
+    if not feedback_store_configured():
+        return jsonify(error="Topic suggestions are temporarily unavailable."), 503
+    payload = request.get_json(silent=True) or {}
+    reader_id = str(payload.get("reader_id", ""))
+    topic = str(payload.get("topic", "")).strip()
+    source_note_id = payload.get("source_note_id")
+
+    if not valid_reader_id(reader_id):
+        return jsonify(error="Please refresh the page and try again."), 400
+    if len(topic) < 2 or len(topic) > 120:
+        return jsonify(error="Enter a topic between 2 and 120 characters."), 400
+
+    try:
+        if source_note_id is None:
+            return jsonify(error="The study material context is missing."), 400
+        note = published_note_context(int(source_note_id))
+        if not note:
+            return jsonify(error="Study material not found."), 404
+        if too_many_recent_submissions("course_topic_suggestions", reader_id, limit=4, window_minutes=60):
+            return jsonify(error="You have sent several suggestions recently. Please try again later."), 429
+        feedback_insert_row("course_topic_suggestions", {
+            "source_note_id": note["id"],
+            "subject": note["subject"],
+            "class_level": note.get("class_level") or "",
+            "topic": topic,
+            "reader_id": reader_id,
+        })
+    except (TypeError, ValueError):
+        return jsonify(error="Invalid study material reference."), 400
+    except Exception:
+        app.logger.exception("Unable to save topic suggestion")
+        return jsonify(error="We could not send your suggestion. Please try again."), 502
+    return jsonify(saved=True), 201
+
 
 @app.route("/admin/login", methods=["GET","POST"])
 def login():
@@ -235,11 +366,13 @@ def dashboard():
         [n for n in notes if n["status"] == "published" and n["total_opens"] > 0],
         key=lambda n: n["total_opens"], reverse=True
     )[:5]
+    learner_feedback = feedback_admin_context()
     return render_template(
         "admin.html", notes=notes, published_count=published_count,
         draft_count=draft_count, total_opens=total_opens,
         unique_readers=unique_readers, subject_stats=subject_stats,
-        top_notes=top_notes, recent_activity=recent_activity
+        top_notes=top_notes, recent_activity=recent_activity,
+        **learner_feedback
     )
 
 @app.post("/admin/save")

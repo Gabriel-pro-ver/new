@@ -24,13 +24,27 @@
       {% if note.exam_type %}<span class="detail-meta-pill">{{note.exam_type}}</span>{% endif %}
     </div>
     <h1>{{note.title}}</h1>
-    <p class="note-reading-date">Published {{note.note_date}}</p>
-    <div class="note-reading-body">{{note.content}}</div>
+    <p class="note-reading-subtitle">{{note.subtitle or note.topic_tag or (note.subject ~ " learning resource")}}</p>
+    <p class="note-reading-date">{{note.subject}}{% if note.class_level %} · {{note.class_level}}{% endif %}{% if note.exam_type %} · {{note.exam_type}}{% endif %} · Published {{note.note_date}}</p>
+    {% if note.student_description %}
+      <p class="note-reading-description">{{note.student_description}}</p>
+    {% else %}
+      <p class="note-reading-description">Open the guided explanation below to explore this topic. When you return, share how useful it was and tell us what still needs clarification.</p>
+    {% endif %}
     {% if note.url %}
       <div class="note-external-resource">
-        <div><strong>Want to explore another explanation?</strong><span>This material also has an external learning resource.</span></div>
-        <a class="detail-open" data-note-id="{{note.id}}" href="{{note.url}}" target="_blank" rel="noopener noreferrer"><span>Open external explanation</span><span aria-hidden="true">↗</span></a>
+        <div>
+          <strong>Ready to study this topic?</strong>
+          <span>Open the guided explanation in ChatGPT. When you finish, return here to share your feedback.</span>
+        </div>
+        <a class="detail-open" href="{{note.url}}" target="_blank" rel="noopener noreferrer"><span>Open explanation in ChatGPT</span><span aria-hidden="true">↗</span></a>
       </div>
+    {% endif %}
+    {% if note.content %}
+      <section class="note-native-content">
+        <h2>Study note</h2>
+        <div class="note-reading-body">{{note.content}}</div>
+      </section>
     {% endif %}
     {% if feedback_enabled %}
       <section class="learning-feedback" aria-label="Feedback on this explanation">
@@ -200,7 +214,6 @@ function trackOpen(){
   }).catch(()=>{});
 }
 trackOpen();
-document.querySelectorAll("[data-note-id]").forEach(link=>link.addEventListener("click",trackOpen));
 </script>
 </body>
 </html>

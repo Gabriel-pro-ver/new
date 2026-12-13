@@ -196,6 +196,16 @@
           </select>
         </div>
         <div class="admin-field admin-field-wide">
+          <label for="subtitle">Learner-facing subtitle <span class="optional-mark">OPTIONAL</span></label>
+          <input id="subtitle" name="subtitle" maxlength="180" placeholder="e.g. Understanding electric fields from first principles">
+          <small class="field-help">A short line shown directly below the material title on its landing page.</small>
+        </div>
+        <div class="admin-field admin-field-wide">
+          <label for="student_description">Description for students <span class="optional-mark">OPTIONAL</span></label>
+          <textarea id="student_description" name="student_description" maxlength="1200" rows="3" placeholder="Tell learners what this explanation covers, what they will understand, and how to use it."></textarea>
+          <small class="field-help">This appears on the student landing page before the button that opens the ChatGPT explanation.</small>
+        </div>
+        <div class="admin-field admin-field-wide">
           <label for="content">Write the study note on this website</label>
           <textarea id="content" name="content" maxlength="100000" rows="12" placeholder="Write or paste the lesson here. Students will be able to read it directly on The Hexagon Institute. Plain text and line breaks are supported."></textarea>
           <small class="field-help">This is the actual note students will read on the website. You can leave it blank when publishing a link-only resource.</small>
@@ -291,12 +301,12 @@
               {% endif %}
             </div>
             <div class="admin-note-actions">
-              {% if n.status == 'published' and n.content %}<a class="admin-open-link" href="/note/{{n.id}}" target="_blank">Preview ↗</a>
-              {% elif n.url %}<a class="admin-open-link" href="{{n.url}}" target="_blank" rel="noopener noreferrer">Open link ↗</a>{% endif %}
+              {% if n.status == 'published' %}<a class="admin-open-link" href="/note/{{n.id}}" target="_blank">Preview page ↗</a>{% endif %}
               <button class="admin-edit-button" type="button" onclick="editNote(this)"
                 data-id="{{n.id}}" data-subject="{{n.subject}}" data-title="{{n.title}}"
                 data-day="{{n.note_date}}" data-url="{{n.url or ''}}" data-content="{{n.content}}"
-                data-description="{{n.description}}" data-topic="{{n.topic_tag}}"
+                data-description="{{n.description}}" data-subtitle="{{n.subtitle}}" data-student-description="{{n.student_description}}"
+                data-topic="{{n.topic_tag}}"
                 data-class="{{n.class_level}}" data-exam="{{n.exam_type}}" data-status="{{n.status}}">Edit</button>
               <form method="post" action="/admin/delete/{{n.id}}" onsubmit="return confirm('Delete this material permanently?')">
                 <input type="hidden" name="_csrf" value="{{csrf_token()}}">
@@ -373,6 +383,8 @@ function editNote(button){
   document.getElementById("url").value=d.url||"";
   document.getElementById("content").value=d.content||"";
   document.getElementById("description").value=d.description||"";
+  document.getElementById("subtitle").value=d.subtitle||"";
+  document.getElementById("student_description").value=d.studentDescription||"";
   document.getElementById("topic_tag").value=d.topic||"";
   document.getElementById("class_level").value=d.class||"";
   document.getElementById("exam_type").value=d.exam||"";

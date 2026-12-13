@@ -88,7 +88,6 @@ function renderNotes(){
     actions+='<a class="detail-open" href="/note/'+esc(note.id)+'"><span>View study material</span><span aria-hidden="true">→</span></a>';
     return '<article class="detail-note-card"><div class="detail-note-meta"><span class="detail-subject-pill">'+esc(note.subject||SUBJECT)+'</span><span class="detail-date">'+esc(day)+'</span></div><h3>'+esc(note.title)+'</h3>'+(tags?'<div class="detail-meta-tags">'+tags+'</div>':"")+excerpt+'<div class="detail-note-actions">'+actions+'</div></article>';
   }).join("");
-  trackClicks();
 }
 async function loadNotes(){
   try{

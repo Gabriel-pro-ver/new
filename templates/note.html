@@ -32,6 +32,153 @@
         <a class="detail-open" data-note-id="{{note.id}}" href="{{note.url}}" target="_blank" rel="noopener noreferrer"><span>Open external explanation</span><span aria-hidden="true">↗</span></a>
       </div>
     {% endif %}
+    {% if feedback_enabled %}
+      <section class="learning-feedback" aria-label="Feedback on this explanation">
+        <div class="learning-feedback-intro">
+          <div class="detail-overline">HELP US IMPROVE</div>
+          <h2>Was this explanation helpful?</h2>
+          <p>Your feedback helps teachers understand which explanations are working and where students need more support.</p>
+        </div>
+        <div class="feedback-rating-options" role="group" aria-label="Rate this explanation">
+          <button type="button" class="feedback-rating" data-rating="very_helpful" aria-pressed="false">Very helpful</button>
+          <button type="button" class="feedback-rating" data-rating="somewhat_helpful" aria-pressed="false">Somewhat helpful</button>
+          <button type="button" class="feedback-rating" data-rating="still_dont_understand" aria-pressed="false">I still don't understand</button>
+        </div>
+        <div class="feedback-submit-row">
+          <button type="button" class="detail-open feedback-submit" id="submitFeedback" disabled>Submit feedback <span aria-hidden="true">→</span></button>
+          <p class="feedback-status" id="feedbackStatus" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="learning-feedback-divider"></div>
+
+        <div class="feedback-followup-grid">
+          <form class="feedback-form-card" id="explanationRequestForm">
+            <h3>Need another explanation?</h3>
+            <p>Tell us what was unclear. Your message will be sent to the teaching team with this study material attached.</p>
+            <label for="requestKind">What would help you most?</label>
+            <select id="requestKind" required>
+              <option value="more_detail">Explain this topic in more detail</option>
+              <option value="different_approach">Explain it another way, with a different example</option>
+              <option value="question">I have a question about this explanation</option>
+            </select>
+            <label for="requestMessage">Your question or request</label>
+            <textarea id="requestMessage" rows="4" maxlength="1200" required placeholder="For example: I understand the formula, but I don't understand why we divide charge by time."></textarea>
+            <button class="detail-open feedback-submit" type="submit" id="sendExplanationRequest">Send request <span aria-hidden="true">→</span></button>
+            <p class="feedback-status" id="requestStatus" role="status" aria-live="polite"></p>
+          </form>
+
+          <form class="feedback-form-card" id="topicSuggestionForm">
+            <h3>What should we explain next?</h3>
+            <p>Suggest another topic in {{note.subject}} that you would like the teaching team to cover.</p>
+            <label for="suggestedTopic">Topic suggestion</label>
+            <input id="suggestedTopic" type="text" maxlength="120" required placeholder="e.g. Electric field intensity">
+            <button class="detail-open feedback-submit" type="submit" id="sendTopicSuggestion">Suggest this topic <span aria-hidden="true">→</span></button>
+            <p class="feedback-status" id="topicSuggestionStatus" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </section>
+      <script>
+        const currentNoteId = {{note.id|tojson}};
+        let selectedFeedbackRating = "";
+        const feedbackButtons = [...document.querySelectorAll("[data-rating]")];
+
+        function showFeedbackStatus(id, message, isError = false) {
+          const element = document.getElementById(id);
+          element.textContent = message;
+          element.classList.toggle("is-error", isError);
+        }
+
+        async function sendLearningFeedback(url, payload) {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+          });
+          let result = {};
+          try { result = await response.json(); } catch (_error) {}
+          if (!response.ok) {
+            throw new Error(result.error || "Something went wrong. Please try again.");
+          }
+          return result;
+        }
+
+        feedbackButtons.forEach(button => {
+          button.addEventListener("click", () => {
+            selectedFeedbackRating = button.dataset.rating;
+            feedbackButtons.forEach(item => {
+              const selected = item === button;
+              item.classList.toggle("selected", selected);
+              item.setAttribute("aria-pressed", selected ? "true" : "false");
+            });
+            document.getElementById("submitFeedback").disabled = false;
+            showFeedbackStatus("feedbackStatus", "");
+          });
+        });
+
+        document.getElementById("submitFeedback").addEventListener("click", async event => {
+          const button = event.currentTarget;
+          button.disabled = true;
+          button.classList.add("is-loading");
+          showFeedbackStatus("feedbackStatus", "Sending your feedback…");
+          try {
+            await sendLearningFeedback("/api/notes/" + currentNoteId + "/feedback", {
+              reader_id: getReaderId(),
+              rating: selectedFeedbackRating
+            });
+            showFeedbackStatus("feedbackStatus", "Thank you. Your feedback has been recorded.");
+            feedbackButtons.forEach(item => item.disabled = true);
+            button.textContent = "Feedback submitted ✓";
+          } catch (error) {
+            button.disabled = false;
+            showFeedbackStatus("feedbackStatus", error.message, true);
+          } finally {
+            button.classList.remove("is-loading");
+          }
+        });
+
+        document.getElementById("explanationRequestForm").addEventListener("submit", async event => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const button = document.getElementById("sendExplanationRequest");
+          button.disabled = true;
+          showFeedbackStatus("requestStatus", "Sending your request…");
+          try {
+            await sendLearningFeedback("/api/notes/" + currentNoteId + "/explanation-requests", {
+              reader_id: getReaderId(),
+              request_kind: document.getElementById("requestKind").value,
+              message: document.getElementById("requestMessage").value.trim()
+            });
+            form.reset();
+            showFeedbackStatus("requestStatus", "Thank you. Your request has been sent to the teaching team.");
+          } catch (error) {
+            showFeedbackStatus("requestStatus", error.message, true);
+          } finally {
+            button.disabled = false;
+          }
+        });
+
+        document.getElementById("topicSuggestionForm").addEventListener("submit", async event => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const button = document.getElementById("sendTopicSuggestion");
+          button.disabled = true;
+          showFeedbackStatus("topicSuggestionStatus", "Sending your suggestion…");
+          try {
+            await sendLearningFeedback("/api/topic-suggestions", {
+              reader_id: getReaderId(),
+              source_note_id: currentNoteId,
+              topic: document.getElementById("suggestedTopic").value.trim()
+            });
+            form.reset();
+            showFeedbackStatus("topicSuggestionStatus", "Thank you. Your topic suggestion has been sent.");
+          } catch (error) {
+            showFeedbackStatus("topicSuggestionStatus", error.message, true);
+          } finally {
+            button.disabled = false;
+          }
+        });
+      </script>
+    {% endif %}
   </article>
   <a class="back-subjects note-bottom-back" href="/subject/{{note.subject|urlencode}}"><span>←</span> Back to {{note.subject}} notes</a>
 </main>

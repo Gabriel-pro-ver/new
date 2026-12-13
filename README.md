@@ -28,3 +28,8 @@ Students submit through the Flask API using an anonymous reader-device identifie
 ### Learner-facing material pages
 
 Every published material now opens on a Hexagon landing page first. Add an optional learner-facing subtitle and description in the admin composer; these are shown separately from the private staff note. The landing page contains the action link to the external ChatGPT resource, any native study note, and the learner feedback/request forms below the learning content.
+
+
+### Formatted study content
+
+Study note content is rendered from Markdown with GitHub-flavoured tables and lists. Tab-separated rows pasted from a table are converted into a formatted table. LaTeX inline and display expressions are typeset with MathJax. Rendered Markdown is sanitized in the browser before display.

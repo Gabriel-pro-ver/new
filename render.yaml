@@ -18,6 +18,10 @@ services:
         generateValue: true
       - key: RENDER
         value: "true"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
 
 databases:
   - name: study-notes-db

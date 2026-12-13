@@ -74,39 +74,39 @@
             }
 
             function convertTabTables(text) {
-              const lines = text.replace(/\\r/g, "").split("\\n");
+              const lines = text.replace(/\r/g, "").split("\n");
               const output = [];
               for (let i = 0; i < lines.length;) {
-                if (!lines[i].includes("\\t")) {
+                if (!lines[i].includes("\t")) {
                   output.push(lines[i++]);
                   continue;
                 }
                 const rows = [];
-                while (i < lines.length && lines[i].includes("\\t")) {
-                  rows.push(lines[i].split("\\t").map(cell => cell.trim()));
+                while (i < lines.length && lines[i].includes("\t")) {
+                  rows.push(lines[i].split("\t").map(cell => cell.trim()));
                   i++;
                 }
                 if (rows.length < 2 || rows.some(row => row.length < 2)) {
-                  output.push(...rows.map(row => row.join("\\t")));
+                  output.push(...rows.map(row => row.join("\t")));
                   continue;
                 }
                 const width = Math.max(...rows.map(row => row.length));
                 const formatRow = row => "| " + Array.from({length: width}, (_, index) =>
-                  (row[index] || "").replace(/\\|/g, "\\\\|")
+                  (row[index] || "").replace(/\|/g, "\\|")
                 ).join(" | ") + " |";
                 output.push(formatRow(rows[0]));
                 output.push("| " + Array(width).fill("---").join(" | ") + " |");
                 output.push(...rows.slice(1).map(formatRow));
               }
-              return output.join("\\n");
+              return output.join("\n");
             }
 
             function normalizeMath(text) {
-              // Some pasted content contains JSON-escaped math delimiters (\\( ... \\)).
-              text = text.replace(/\\\\([()[\\]])/g, "\\\\$1");
-              // Within math, an escaped underscore is usually an intended subscript in pasted formulas.
-              return text.replace(/\\\\\\((([\\s\\S]*?)\\\\\\)|\\\\\\[([\\s\\S]*?)\\\\\\])/g,
-                match => match.replace(/\\\\_/g, "_"));
+              // Convert double-escaped delimiters from pasted/serialized content to normal LaTeX delimiters.
+              text = text.replace(/\\\\([()[\]])/g, "\\$1");
+              // Some copied formulas escape underscores even when a subscript is intended.
+              return text.replace(/\\\(([\s\S]*?)\\\)|\\\[([\s\S]*?)\\\]/g,
+                match => match.replace(/\\_/g, "_"));
             }
 
             function escapeHtml(value) {
@@ -115,21 +115,24 @@
             }
 
             try {
-              if (!window.marked || !window.DOMPurify) throw new Error("The study formatter is unavailable.");
+              if (!window.marked || !window.DOMPurify) {
+                throw new Error("The study formatter could not be loaded.");
+              }
 
               source = normalizeMath(convertTabTables(source));
-              // A doubled space before a numbered section is often produced by pasted rich text.
-              source = source.replace(/([.!?])\\s{2,}(\\d+\\.\\s+[A-Z])/g, "$1\\n\\n$2");
+              // Start a numbered section on a new line when rich-text pasting flattened it.
+              source = source.replace(/([.!?])\s{2,}(\d+\.\s+[A-Z])/g, "$1\n\n$2");
 
+              // Protect maths from Markdown's underscore/emphasis parser.
               const mathParts = [];
-              source = source.replace(/\\\\\\[[\\s\\S]*?\\\\\\]|\\\\\\([\\s\\S]*?\\\\\\)/g, formula => {
+              source = source.replace(/\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)/g, formula => {
                 const token = "HEXAGONMATHPLACEHOLDER" + mathParts.length + "END";
                 mathParts.push(formula);
                 return token;
               });
 
               let html = window.marked.parse(source, { gfm: true, breaks: true });
-              html = html.replace(/HEXAGONMATHPLACEHOLDER(\\d+)END/g, (_match, index) =>
+              html = html.replace(/HEXAGONMATHPLACEHOLDER(\d+)END/g, (_match, index) =>
                 escapeHtml(mathParts[Number(index)] || ""));
               target.innerHTML = window.DOMPurify.sanitize(html);
 

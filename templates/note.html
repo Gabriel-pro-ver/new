@@ -118,6 +118,7 @@
                 throw new Error("The study formatter could not be loaded.");
               }
 
+              source = source.replace(/[\\u200B-\\u200F\\uFEFF]/g, "").replace(/\\u00A0/g, " ");
               source = normalizeMath(convertTabTables(source));
               // Start a numbered section on a new line when rich-text pasting flattened it.
               source = source.replace(/([.!?])\s{2,}(\d+\.\s+[A-Z])/g, "$1\n\n$2");
@@ -135,8 +136,13 @@
                 escapeHtml(mathParts[Number(index)] || ""));
               target.innerHTML = window.DOMPurify.sanitize(html);
 
+              // Keep the Markdown layout even if MathJax cannot load or a formula has an error.
               if (window.MathJax && window.MathJax.typesetPromise) {
-                await window.MathJax.typesetPromise([target]);
+                try {
+                  await window.MathJax.typesetPromise([target]);
+                } catch (mathError) {
+                  console.error("Math typesetting failed:", mathError);
+                }
               }
             } catch (error) {
               console.error("Study note formatting failed:", error);

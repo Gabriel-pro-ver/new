@@ -898,9 +898,9 @@ body.admin-site{
 .note-reading-body pre{max-width:100%;overflow-x:auto;padding:14px 16px;border-radius:10px;background:#f2f5f9;color:#273b57;font-size:.88em;line-height:1.6}
 .note-reading-body code{padding:.12em .35em;border-radius:5px;background:#f0f3f8;color:#244a7e;font-size:.9em}
 .note-reading-body pre code{padding:0;background:transparent;color:inherit}
-.note-reading-body table{width:100%;border-collapse:separate;border-spacing:0;margin:1.2em 0;border:1px solid #dfe6ef;border-radius:11px;overflow:hidden;font-size:.91em;line-height:1.55}
+.note-reading-body table{display:block;max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;width:100%;border-collapse:separate;border-spacing:0;margin:1.2em 0;border:1px solid #dfe6ef;border-radius:11px;font-size:.91em;line-height:1.55}
 .note-reading-body thead{background:#eef3fa;color:#163b70}
-.note-reading-body th,.note-reading-body td{padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid #e5eaf1;border-right:1px solid #e5eaf1;overflow-wrap:anywhere}
+.note-reading-body th,.note-reading-body td{min-width:135px;padding:12px 14px;text-align:left;vertical-align:top;border-bottom:1px solid #e5eaf1;border-right:1px solid #e5eaf1;overflow-wrap:anywhere;white-space:normal}
 .note-reading-body th{font-weight:800}
 .note-reading-body tr:last-child td{border-bottom:0}
 .note-reading-body th:last-child,.note-reading-body td:last-child{border-right:0}

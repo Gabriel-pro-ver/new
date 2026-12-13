@@ -62,16 +62,6 @@ function readerId(){
   }
   return id;
 }
-function trackClicks(){
-  document.querySelectorAll(".detail-open[data-note-id][target=\"_blank\"]").forEach(link=>{
-    link.addEventListener("click",()=>{
-      fetch("/api/notes/"+encodeURIComponent(link.dataset.noteId)+"/opened",{
-        method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({reader_id:readerId()}),keepalive:true
-      }).catch(()=>{});
-    });
-  });
-}
 function renderNotes(){
   const query=searchTerm.toLowerCase();
   const visible=subjectNotes.filter(note=>{
@@ -95,12 +85,7 @@ function renderNotes(){
       .map(tag=>'<span class="detail-meta-pill">'+esc(tag)+'</span>').join("");
     const excerpt=note.excerpt?'<p class="detail-note-excerpt">'+esc(note.excerpt)+(note.excerpt.length>=220?"…":"")+'</p>':"";
     let actions="";
-    if(note.has_content){
-      actions+='<a class="detail-open" data-note-id="'+esc(note.id)+'" href="/note/'+esc(note.id)+'"><span>Read note on this site</span><span aria-hidden="true">→</span></a>';
-    }
-    if(note.url){
-      actions+='<a class="detail-open detail-open-secondary" data-note-id="'+esc(note.id)+'" href="'+esc(note.url)+'" target="_blank" rel="noopener noreferrer"><span>Open external explanation</span><span aria-hidden="true">↗</span></a>';
-    }
+    actions+='<a class="detail-open" href="/note/'+esc(note.id)+'"><span>View study material</span><span aria-hidden="true">→</span></a>';
     return '<article class="detail-note-card"><div class="detail-note-meta"><span class="detail-subject-pill">'+esc(note.subject||SUBJECT)+'</span><span class="detail-date">'+esc(day)+'</span></div><h3>'+esc(note.title)+'</h3>'+(tags?'<div class="detail-meta-tags">'+tags+'</div>':"")+excerpt+'<div class="detail-note-actions">'+actions+'</div></article>';
   }).join("");
   trackClicks();

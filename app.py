@@ -69,6 +69,8 @@ def init_db():
         run(conn, "ALTER TABLE notes ADD COLUMN IF NOT EXISTS topic_tag TEXT NOT NULL DEFAULT ''")
         run(conn, "ALTER TABLE notes ADD COLUMN IF NOT EXISTS class_level TEXT NOT NULL DEFAULT ''")
         run(conn, "ALTER TABLE notes ADD COLUMN IF NOT EXISTS exam_type TEXT NOT NULL DEFAULT ''")
+        run(conn, "ALTER TABLE notes ADD COLUMN IF NOT EXISTS subtitle TEXT NOT NULL DEFAULT ''")
+        run(conn, "ALTER TABLE notes ADD COLUMN IF NOT EXISTS student_description TEXT NOT NULL DEFAULT ''")
         run(conn, """CREATE TABLE IF NOT EXISTS note_views (
           note_id BIGINT NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
           reader_id VARCHAR(80) NOT NULL,
@@ -128,7 +130,8 @@ def subject_page(subject):
 @app.get("/note/<int:note_id>")
 def note_page(note_id):
     with db() as conn:
-        note = run(conn, """SELECT id,title,note_date,url,subject,content,topic_tag,class_level,exam_type
+        note = run(conn, """SELECT id,title,note_date,url,subject,content,topic_tag,class_level,exam_type,
+                                   subtitle,student_description
                             FROM notes WHERE id=? AND status='published'""", (note_id,)).fetchone()
     if not note:
         abort(404)
@@ -143,14 +146,16 @@ def api_subjects():
 @app.get("/api/notes")
 def api_notes():
     with db() as conn:
-        rows = run(conn, """SELECT id,title,note_date,url,subject,content,topic_tag,class_level,exam_type
+        rows = run(conn, """SELECT id,title,note_date,url,subject,content,topic_tag,class_level,exam_type,
+                                   subtitle,student_description
                             FROM notes WHERE status='published'
                             ORDER BY note_date DESC,id DESC""").fetchall()
     return jsonify([{
         "id": r["id"], "title": r["title"],
         "note_date": r["note_date"].isoformat(), "url": r["url"],
         "subject": r["subject"], "has_content": bool(r["content"].strip()),
-        "excerpt": r["content"].strip()[:220],
+        "excerpt": (r["student_description"] or r["content"].strip()[:220]),
+        "subtitle": r["subtitle"], "student_description": r["student_description"],
         "topic_tag": r["topic_tag"], "class_level": r["class_level"],
         "exam_type": r["exam_type"]
     } for r in rows])
@@ -323,6 +328,7 @@ def logout():
 def dashboard():
     with db() as conn:
         rows = run(conn, """SELECT n.id, n.title, n.note_date, n.url, n.content, n.description,
+                                   n.subtitle, n.student_description,
                                    n.subject, n.status, n.topic_tag, n.class_level, n.exam_type,
                                    COUNT(DISTINCT v.reader_id) AS reader_devices,
                                    COALESCE(SUM(v.open_count), 0) AS total_opens,
@@ -384,6 +390,8 @@ def save():
     link = request.form.get("url", "").strip()
     content = request.form.get("content", "").strip()
     desc = request.form.get("description", "").strip()
+    subtitle = request.form.get("subtitle", "").strip()
+    student_description = request.form.get("student_description", "").strip()
     subject = request.form.get("subject", "").strip()
     topic_tag = request.form.get("topic_tag", "").strip()
     class_level = request.form.get("class_level", "").strip()
@@ -418,6 +426,12 @@ def save():
     if len(topic_tag) > 120:
         flash("Keep the topic tag under 120 characters.", "error")
         return redirect(url_for("dashboard"))
+    if len(subtitle) > 180:
+        flash("Keep the subtitle under 180 characters.", "error")
+        return redirect(url_for("dashboard"))
+    if len(student_description) > 1200:
+        flash("Keep the learner-facing description under 1,200 characters.", "error")
+        return redirect(url_for("dashboard"))
     if class_level and class_level not in CLASS_LEVELS:
         flash("Choose a valid class level.", "error")
         return redirect(url_for("dashboard"))
@@ -428,18 +442,19 @@ def save():
     with db() as conn:
         if ident:
             run(conn, """UPDATE notes
-                         SET title=?, note_date=?, url=?, content=?, description=?, subject=?,
-                             status=?, topic_tag=?, class_level=?, exam_type=?
+                         SET title=?, note_date=?, url=?, content=?, description=?, subtitle=?,
+                             student_description=?, subject=?, status=?, topic_tag=?, class_level=?, exam_type=?
                          WHERE id=?""",
-                (title, day, link or None, content, desc[:1000], subject, status,
-                 topic_tag, class_level, exam_type, ident))
+                (title, day, link or None, content, desc[:1000], subtitle[:180],
+                 student_description[:1200], subject, status, topic_tag, class_level, exam_type, ident))
             flash("Material saved as a draft." if status == "draft" else "Material published.", "success")
         else:
             run(conn, """INSERT INTO notes
-                         (title,note_date,url,content,description,subject,status,topic_tag,class_level,exam_type)
-                         VALUES(?,?,?,?,?,?,?,?,?,?)""",
-                (title, day, link or None, content, desc[:1000], subject, status,
-                 topic_tag, class_level, exam_type))
+                         (title,note_date,url,content,description,subtitle,student_description,
+                          subject,status,topic_tag,class_level,exam_type)
+                         VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (title, day, link or None, content, desc[:1000], subtitle[:180],
+                 student_description[:1200], subject, status, topic_tag, class_level, exam_type))
             flash("Draft saved. Students cannot see it yet." if status == "draft" else "Material published.", "success")
     return redirect(url_for("dashboard"))
 

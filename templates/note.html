@@ -10,14 +10,13 @@
   <script>
     window.MathJax = {
       tex: {
-        inlineMath: [["\\\\(","\\\\)"]],
-        displayMath: [["\\\\[","\\\\]"], ["$","$"]],
+        inlineMath: [["\\(","\\)"]],
+        displayMath: [["\\[","\\]"], ["$$","$$"]],
         processEscapes: true
       },
       options: { skipHtmlTags: ["script","noscript","style","textarea","pre","code"] },
       startup: { typeset: false }
-    };
-  </script>
+    };  </script>
   <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>

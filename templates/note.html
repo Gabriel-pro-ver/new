@@ -121,7 +121,7 @@
               const compact = formula.replace(/\s+/g, "");
               const allowedMathCharacters = /^[A-Za-z0-9()[\].,+\-*/=<>^_{}|]+$/;
               const hasRelation = /[=<>]/.test(compact);
-              const hasStructure = /[_^]/.test(compact) || (/\d/.test(compact) && /[+*/-]/.test(compact));
+              const hasStructure = /[_^]/.test(compact) || /\d/.test(compact) || /[+*/-]/.test(compact) || /^[A-Za-z]+=[A-Za-z]+$/.test(compact);
               return allowedMathCharacters.test(compact) && hasRelation && hasStructure;
             }
 
@@ -139,6 +139,11 @@
                 const standaloneBold = trimmed.match(/^(\*\*|__)([\s\S]+?)\1$/);
                 if (standaloneBold && looksLikeBareMath(standaloneBold[2])) {
                   return "\\[" + normalizeBareFormula(standaloneBold[2]) + "\\]";
+                }
+
+                // Also recognise an unformatted equation when it occupies its own line.
+                if (looksLikeBareMath(trimmed) && !/^\\(?:\[|\()/.test(trimmed)) {
+                  return "\\[" + normalizeBareFormula(trimmed) + "\\]";
                 }
                 return line;
               }).join("\n");

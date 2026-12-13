@@ -108,6 +108,48 @@
                 match => match.replace(/\\_/g, "_"));
             }
 
+            function looksLikeBareMath(value) {
+              const formula = value.trim();
+              if (!formula || formula.length > 500) return false;
+
+              // Commands such as \boxed, \frac and \text are strong indicators of LaTeX.
+              if (/\\(?:boxed|frac|sqrt|sum|int|begin|vec|overline|underline|mathrm|mathbf|text|left|right|cdot|times)\b/.test(formula)) {
+                return true;
+              }
+
+              // Also recognise plain equations such as m_1u_1=... or 4(6)+2(0)=...
+              const compact = formula.replace(/\s+/g, "");
+              const allowedMathCharacters = /^[A-Za-z0-9()[\].,+\-*/=<>^_{}|]+$/;
+              const hasRelation = /[=<>]/.test(compact);
+              const hasStructure = /[_^]/.test(compact) || (/\d/.test(compact) && /[+*/-]/.test(compact));
+              return allowedMathCharacters.test(compact) && hasRelation && hasStructure;
+            }
+
+            function normalizeBareFormula(value) {
+              return value.trim()
+                // Repair doubled command slashes sometimes introduced by rich-text copying.
+                .replace(/\\\\([A-Za-z]+)/g, "\\$1")
+                .replace(/\\_/g, "_");
+            }
+
+            function convertBareMath(text) {
+              // A bold formula on its own line is a display equation, not ordinary bold prose.
+              text = text.split("\n").map(line => {
+                const trimmed = line.trim();
+                const standaloneBold = trimmed.match(/^(\*\*|__)([\s\S]+?)\1$/);
+                if (standaloneBold && looksLikeBareMath(standaloneBold[2])) {
+                  return "\\[" + normalizeBareFormula(standaloneBold[2]) + "\\]";
+                }
+                return line;
+              }).join("\n");
+
+              // Also support a mathematical expression emphasised within a sentence.
+              return text.replace(/(\*\*|__)([^\n]+?)\1/g, (match, _marker, inner) => {
+                if (!looksLikeBareMath(inner)) return match;
+                return "\\(" + normalizeBareFormula(inner) + "\\)";
+              });
+            }
+
             function escapeHtml(value) {
               return value.replace(/&/g, "&amp;").replace(/</g, "&lt;")
                 .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");

@@ -1090,12 +1090,14 @@ body.admin-site{
 .note-image-status{color:#6d7f96;font-size:11px;font-weight:700;line-height:1.45}
 .note-image-status.is-error{color:#b42332}
 .note-reading-body img{
-  display:block;max-width:100%;height:auto;margin:1.25em auto;
-  border:1px solid #e1e7ef;border-radius:12px;
-  box-shadow:0 5px 20px rgba(16,45,91,.07);
+  display:block;width:auto;max-width:100%;max-height:min(420px,55vh);height:auto;
+  object-fit:contain;margin:1.1em auto;border:1px solid #e1e7ef;
+  border-radius:12px;box-shadow:0 5px 20px rgba(16,45,91,.07);
 }
 @media(max-width:600px){
   .note-image-tools{align-items:flex-start;flex-direction:column;gap:7px}
   .note-image-button{min-height:42px}
-  .note-reading-body img{border-radius:9px}
+  .note-reading-body img{
+    max-height:min(280px,42vh);max-width:100%;margin:1em auto;border-radius:8px;
+  }
 }

@@ -156,7 +156,7 @@
             }
 
             function getRecognizedImageUrl(candidate) {
-              const clean = candidate.replace(/[.,;:!?]+$/g, "");
+              const clean = candidate.replace(/[.,;:!?)}\]]+$/g, "");
               try {
                 const parsed = new URL(clean);
                 if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
@@ -196,9 +196,10 @@
               // Convert angle-bracket autolinks to inline images where the host is recognised.
               text = text.replace(/<(https?:\/\/[^>\s]+)>/g, (whole, url) => {
                 const recognized = getRecognizedImageUrl(url);
-                return recognized
-                  ? "![Illustration](" + recognized.url + ")" + recognized.punctuation
-                  : whole;
+                if (!recognized) return whole;
+                const token = "HEXAGONPROTECTEDLINK" + protectedLinks.length + "END";
+                protectedLinks.push("![Illustration](" + recognized.url + ")" + recognized.punctuation);
+                return token;
               });
 
               // Turn bare image URLs into Markdown images, including extensionless

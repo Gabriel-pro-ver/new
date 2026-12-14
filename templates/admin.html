@@ -481,7 +481,7 @@ noteImageInput.addEventListener("change",async()=>{
   }
 });
 
-async function clipboardNodeToMarkdown(node){
+async function clipboardNodeToMarkdown(node,availableImages=[],imageIndex={value:0}){
   if(node.nodeType===Node.TEXT_NODE)return node.nodeValue||"";
   if(node.nodeType!==Node.ELEMENT_NODE)return "";
   const tag=node.tagName.toLowerCase();
@@ -489,7 +489,12 @@ async function clipboardNodeToMarkdown(node){
   if(tag==="img"){
     const src=node.getAttribute("src")||node.getAttribute("data-src")||"";
     const alt=(node.getAttribute("alt")||"Illustration").replace(/[\]\n\r]/g," ").trim();
-    if(!src)return "";
+    if(!src&&!availableImages[imageIndex.value])return "";
+    const copiedFile=availableImages[imageIndex.value++];
+    if(copiedFile){
+      const markdown=await uploadNoteImage(copiedFile,false);
+      return markdown.replace("Illustration",alt||"Illustration");
+    }
     if(src.startsWith("data:image/")||src.startsWith("blob:")){
       const blob=await fetch(src).then(response=>{
         if(!response.ok)throw new Error("A copied image could not be read.");
@@ -505,7 +510,7 @@ async function clipboardNodeToMarkdown(node){
 
   if(tag==="br")return "\n";
   const children=[];
-  for(const child of node.childNodes)children.push(await clipboardNodeToMarkdown(child));
+  for(const child of node.childNodes)children.push(await clipboardNodeToMarkdown(child,availableImages,imageIndex));
   const inside=children.join("");
   if(!inside.trim())return "";
 
@@ -535,6 +540,26 @@ noteContentEditor.addEventListener("paste",async event=>{
     start:noteContentEditor.selectionStart,
     end:noteContentEditor.selectionEnd
   };
+  const html=clipboard.getData("text/html");
+
+  // Prefer the rich clipboard version when it contains images, so surrounding
+  // copied text and each image keep their original order in the lesson.
+  if(html&&/<img\b/i.test(html)){
+    event.preventDefault();
+    noteImageButton.disabled=true;
+    setNoteImageStatus("Preparing copied text and images…");
+    try{
+      const doc=new DOMParser().parseFromString(html,"text/html");
+      const markdown=await clipboardNodeToMarkdown(doc.body,imageFiles,{value:0});
+      if(markdown.trim())insertNoteMarkdown(markdown.trim(),selection);
+      setNoteImageStatus("Copied content and pictures inserted.");
+    }catch(error){
+      setNoteImageStatus(error.message||"The copied content could not be inserted.",true);
+    }finally{
+      noteImageButton.disabled=false;
+    }
+    return;
+  }
 
   if(imageFiles.length){
     event.preventDefault();
@@ -549,24 +574,6 @@ noteContentEditor.addEventListener("paste",async event=>{
       setNoteImageStatus(imageFiles.length===1?"Pasted image inserted.":imageFiles.length+" images inserted.");
     }catch(error){
       setNoteImageStatus(error.message||"The pasted image could not be uploaded.",true);
-    }finally{
-      noteImageButton.disabled=false;
-    }
-    return;
-  }
-
-  const html=clipboard.getData("text/html");
-  if(html&&/<img\b/i.test(html)){
-    event.preventDefault();
-    noteImageButton.disabled=true;
-    setNoteImageStatus("Preparing copied text and images…");
-    try{
-      const doc=new DOMParser().parseFromString(html,"text/html");
-      const markdown=await clipboardNodeToMarkdown(doc.body);
-      if(markdown.trim())insertNoteMarkdown(markdown.trim(),selection);
-      setNoteImageStatus("Copied content and pictures inserted.");
-    }catch(error){
-      setNoteImageStatus(error.message||"The copied content could not be inserted.",true);
     }finally{
       noteImageButton.disabled=false;
     }

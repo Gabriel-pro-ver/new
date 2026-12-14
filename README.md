@@ -33,3 +33,5 @@ Every published material now opens on a Hexagon landing page first. Add an optio
 ### Formatted study content
 
 Study note content is rendered from Markdown with GitHub-flavoured tables and lists. Tab-separated rows pasted from a table are converted into a formatted table. LaTeX inline and display expressions are typeset with MathJax. Rendered Markdown is sanitized in the browser before display.
+
+Images can be added directly inside a study note. In the admin editor, place the cursor between the relevant sections and select **Insert image**, or paste an image copied from ChatGPT into the note field. Images are uploaded to the public `hexagon-note-images` Supabase Storage bucket (created automatically on first upload) and inserted as Markdown at the cursor position. Supported formats are PNG, JPG, WebP and GIF, up to 8 MB each.

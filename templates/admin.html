@@ -207,8 +207,13 @@
         </div>
         <div class="admin-field admin-field-wide">
           <label for="content">Write the study note on this website</label>
-          <textarea id="content" name="content" maxlength="100000" rows="12" placeholder="Write or paste the lesson here. Students will be able to read it directly on The Hexagon Institute. Plain text and line breaks are supported."></textarea>
-          <small class="field-help">The reader formats Markdown headings, bold text, numbered and bulleted lists, Markdown tables, pasted tab-separated tables, and LaTeX maths. Write inline formulas as \( ... \) and display formulas as \[ ... \].</small>
+          <div class="note-image-tools">
+            <button class="note-image-button" type="button" id="insertNoteImageButton">＋ Insert image</button>
+            <input id="noteImageFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+            <span id="noteImageStatus" class="note-image-status" role="status" aria-live="polite"></span>
+          </div>
+          <textarea id="content" name="content" maxlength="100000" rows="12" placeholder="Write or paste the lesson here. Put your cursor where the picture should appear, then insert or paste an image."></textarea>
+          <small class="field-help">Paste an image copied from ChatGPT directly into this box, or place your cursor between sections and choose Insert image. The image is uploaded and placed at that exact point. Markdown images, headings, tables and LaTeX maths are also supported.</small>
         </div>
         <div class="admin-field admin-field-wide">
           <label for="url">External learning link <span class="optional-mark">OPTIONAL</span></label>
@@ -396,6 +401,177 @@ function resetForm(){
   document.getElementById("noteId").value="";
   document.getElementById("formHeading").textContent="Add study material";
 }
+
+const noteContentEditor=document.getElementById("content");
+const noteImageInput=document.getElementById("noteImageFile");
+const noteImageStatus=document.getElementById("noteImageStatus");
+const noteImageButton=document.getElementById("insertNoteImageButton");
+const noteFormCsrf=document.querySelector('#noteForm input[name="_csrf"]')?.value||"";
+let rememberedImageSelection={start:0,end:0};
+
+function rememberNoteSelection(){
+  rememberedImageSelection={
+    start:noteContentEditor.selectionStart||0,
+    end:noteContentEditor.selectionEnd||0
+  };
+}
+["click","keyup","select","blur"].forEach(type=>{
+  noteContentEditor.addEventListener(type,rememberNoteSelection);
+});
+
+function setNoteImageStatus(message,isError=false){
+  noteImageStatus.textContent=message;
+  noteImageStatus.classList.toggle("is-error",isError);
+}
+
+function insertNoteMarkdown(markdown,selection=rememberedImageSelection){
+  const start=Math.min(selection.start,noteContentEditor.value.length);
+  const end=Math.min(selection.end,noteContentEditor.value.length);
+  const before=noteContentEditor.value.slice(0,start);
+  const after=noteContentEditor.value.slice(end);
+  const prefix=before.length&&!before.endsWith("\n")?"\n\n":"";
+  const suffix=after.length&&!after.startsWith("\n")?"\n\n":"";
+  const insertion=prefix+markdown+suffix;
+  noteContentEditor.setRangeText(insertion,start,end,"end");
+  noteContentEditor.focus();
+  rememberedImageSelection={
+    start:start+insertion.length,
+    end:start+insertion.length
+  };
+  noteContentEditor.dispatchEvent(new Event("input",{bubbles:true}));
+}
+
+async function uploadNoteImage(file,insert=true,selection=rememberedImageSelection){
+  if(!file)return "";
+  const allowed=["image/png","image/jpeg","image/webp","image/gif"];
+  if(!allowed.includes(file.type))throw new Error("Use a PNG, JPG, WebP or GIF image.");
+  if(file.size>8*1024*1024)throw new Error("Each image must be smaller than 8 MB.");
+
+  const data=new FormData();
+  data.append("_csrf",noteFormCsrf);
+  data.append("image",file,file.name||"study-illustration");
+  const response=await fetch("/admin/upload-image",{method:"POST",body:data});
+  let result={};
+  try{result=await response.json();}catch(_error){}
+  if(!response.ok)throw new Error(result.error||"The image could not be uploaded.");
+  const markdown="![Illustration]("+result.url+")";
+  if(insert)insertNoteMarkdown(markdown,selection);
+  return markdown;
+}
+
+noteImageButton.addEventListener("click",()=>{
+  rememberNoteSelection();
+  noteImageInput.click();
+});
+
+noteImageInput.addEventListener("change",async()=>{
+  const file=noteImageInput.files?.[0];
+  if(!file)return;
+  const selection={...rememberedImageSelection};
+  noteImageButton.disabled=true;
+  setNoteImageStatus("Uploading image…");
+  try{
+    await uploadNoteImage(file,true,selection);
+    setNoteImageStatus("Image inserted at the cursor position.");
+  }catch(error){
+    setNoteImageStatus(error.message||"The image could not be uploaded.",true);
+  }finally{
+    noteImageButton.disabled=false;
+    noteImageInput.value="";
+  }
+});
+
+async function clipboardNodeToMarkdown(node){
+  if(node.nodeType===Node.TEXT_NODE)return node.nodeValue||"";
+  if(node.nodeType!==Node.ELEMENT_NODE)return "";
+  const tag=node.tagName.toLowerCase();
+
+  if(tag==="img"){
+    const src=node.getAttribute("src")||node.getAttribute("data-src")||"";
+    const alt=(node.getAttribute("alt")||"Illustration").replace(/[\]\n\r]/g," ").trim();
+    if(!src)return "";
+    if(src.startsWith("data:image/")||src.startsWith("blob:")){
+      const blob=await fetch(src).then(response=>{
+        if(!response.ok)throw new Error("A copied image could not be read.");
+        return response.blob();
+      });
+      const file=new File([blob],"chatgpt-illustration",{type:blob.type||"image/png"});
+      const markdown=await uploadNoteImage(file,false);
+      return markdown.replace("Illustration",alt||"Illustration");
+    }
+    if(/^https?:\/\//i.test(src))return "!["+alt+"]("+src+")";
+    return "";
+  }
+
+  if(tag==="br")return "\n";
+  const children=[];
+  for(const child of node.childNodes)children.push(await clipboardNodeToMarkdown(child));
+  const inside=children.join("");
+  if(!inside.trim())return "";
+
+  if(tag==="strong"||tag==="b")return "**"+inside.trim()+"**";
+  if(tag==="em"||tag==="i")return "*"+inside.trim()+"*";
+  if(tag==="code")return String.fromCharCode(96)+inside.trim()+String.fromCharCode(96);
+  if(/^h[1-6]$/.test(tag))return "\n"+("#".repeat(Number(tag[1])))+" "+inside.trim()+"\n\n";
+  if(tag==="p"||tag==="div"||tag==="section"||tag==="article")return "\n"+inside.trim()+"\n\n";
+  if(tag==="li")return "- "+inside.trim()+"\n";
+  if(tag==="blockquote")return "\n> "+inside.trim().replace(/\n/g,"\n> ")+"\n\n";
+  if(tag==="pre")return "\n"+String.fromCharCode(96).repeat(3)+"\n"+inside.trim()+"\n"+String.fromCharCode(96).repeat(3)+"\n\n";
+  if(tag==="a"){
+    const href=node.getAttribute("href")||"";
+    return /^https?:\/\//i.test(href)?"["+inside.trim()+"]("+href+")":inside;
+  }
+  return inside;
+}
+
+noteContentEditor.addEventListener("paste",async event=>{
+  const clipboard=event.clipboardData;
+  if(!clipboard)return;
+  const imageFiles=[...clipboard.items]
+    .filter(item=>item.kind==="file"&&item.type.startsWith("image/"))
+    .map(item=>item.getAsFile())
+    .filter(Boolean);
+  const selection={
+    start:noteContentEditor.selectionStart,
+    end:noteContentEditor.selectionEnd
+  };
+
+  if(imageFiles.length){
+    event.preventDefault();
+    noteImageButton.disabled=true;
+    try{
+      const markdown=[];
+      for(const file of imageFiles){
+        setNoteImageStatus("Uploading pasted image…");
+        markdown.push(await uploadNoteImage(file,false));
+      }
+      insertNoteMarkdown(markdown.join("\n\n"),selection);
+      setNoteImageStatus(imageFiles.length===1?"Pasted image inserted.":imageFiles.length+" images inserted.");
+    }catch(error){
+      setNoteImageStatus(error.message||"The pasted image could not be uploaded.",true);
+    }finally{
+      noteImageButton.disabled=false;
+    }
+    return;
+  }
+
+  const html=clipboard.getData("text/html");
+  if(html&&/<img\b/i.test(html)){
+    event.preventDefault();
+    noteImageButton.disabled=true;
+    setNoteImageStatus("Preparing copied text and images…");
+    try{
+      const doc=new DOMParser().parseFromString(html,"text/html");
+      const markdown=await clipboardNodeToMarkdown(doc.body);
+      if(markdown.trim())insertNoteMarkdown(markdown.trim(),selection);
+      setNoteImageStatus("Copied content and pictures inserted.");
+    }catch(error){
+      setNoteImageStatus(error.message||"The copied content could not be inserted.",true);
+    }finally{
+      noteImageButton.disabled=false;
+    }
+  }
+});
 function confirmBulkMove(){
   const checked=document.querySelectorAll(".note-select:checked").length;
   if(!checked){alert("Select at least one material first.");return false;}

@@ -181,19 +181,25 @@
             function convertImageLinks(text) {
               const protectedLinks = [];
 
-              // Convert Markdown links that point to a known image into image syntax.
-              // Preserve other Markdown links so the raw-URL pass doesn't damage them.
+              // Process existing Markdown links first and protect them from the raw URL pass.
               text = text.replace(/(!?)\[([^\]]*)\]\((https?:\/\/[^)\s]+)(?:\s+"[^"]*")?\)/g,
-                (whole, imageMarker, alt, url) => {
+                (whole, _imageMarker, alt, url) => {
                   const recognized = getRecognizedImageUrl(url);
-                  if (recognized) {
-                    const label = (alt || "Illustration").replace(/[\[\]]/g, "");
-                    return "![" + label + "](" + recognized.url + ")";
-                  }
+                  const replacement = recognized
+                    ? "![" + (alt || "Illustration").replace(/[\[\]]/g, "") + "](" + recognized.url + ")"
+                    : whole;
                   const token = "HEXAGONPROTECTEDLINK" + protectedLinks.length + "END";
-                  protectedLinks.push(whole);
+                  protectedLinks.push(replacement);
                   return token;
                 });
+
+              // Convert angle-bracket autolinks to inline images where the host is recognised.
+              text = text.replace(/<(https?:\/\/[^>\s]+)>/g, (whole, url) => {
+                const recognized = getRecognizedImageUrl(url);
+                return recognized
+                  ? "![Illustration](" + recognized.url + ")" + recognized.punctuation
+                  : whole;
+              });
 
               // Turn bare image URLs into Markdown images, including extensionless
               // ChatGPT image links such as images.openai.com/static-rsc-4/...

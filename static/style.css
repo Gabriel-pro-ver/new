@@ -1073,3 +1073,29 @@ body.admin-site{
   .feedback-stats{grid-template-columns:1fr}
   .feedback-submission-heading{flex-direction:column;gap:4px}
 }
+
+
+/* In-note illustration upload controls */
+.note-image-tools{
+  display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:0 0 9px;
+}
+.note-image-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:38px;padding:8px 13px;border:1px solid #cbd8e8;border-radius:8px;
+  background:#f2f6fb;color:#174a91;font-size:12px;font-weight:900;
+  cursor:pointer;transition:background .16s,border-color .16s;
+}
+.note-image-button:hover{background:#e8f0fa;border-color:#a9bdd8}
+.note-image-button:disabled{opacity:.6;cursor:wait}
+.note-image-status{color:#6d7f96;font-size:11px;font-weight:700;line-height:1.45}
+.note-image-status.is-error{color:#b42332}
+.note-reading-body img{
+  display:block;max-width:100%;height:auto;margin:1.25em auto;
+  border:1px solid #e1e7ef;border-radius:12px;
+  box-shadow:0 5px 20px rgba(16,45,91,.07);
+}
+@media(max-width:600px){
+  .note-image-tools{align-items:flex-start;flex-direction:column;gap:7px}
+  .note-image-button{min-height:42px}
+  .note-reading-body img{border-radius:9px}
+}

@@ -11,6 +11,11 @@ from feedback_store import (
     too_many_recent_submissions,
     get_admin_context as feedback_admin_context,
 )
+from image_store import (
+    MAX_IMAGE_BYTES,
+    ImageStoreError,
+    upload_note_image,
+)
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, session, url_for
 
 app = Flask(__name__)
@@ -18,6 +23,7 @@ app.secret_key = os.environ.get("SECRET_KEY", "local-only-change-this-secret")
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                   SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
                   PERMANENT_SESSION_LIFETIME=28800)
+app.config["MAX_CONTENT_LENGTH"] = MAX_IMAGE_BYTES + (1024 * 1024)
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 
@@ -380,6 +386,25 @@ def dashboard():
         top_notes=top_notes, recent_activity=recent_activity,
         **learner_feedback
     )
+
+@app.post("/admin/upload-image")
+@admin_required
+def upload_admin_note_image():
+    check_csrf()
+    uploaded = request.files.get("image")
+    if not uploaded or not uploaded.filename:
+        return jsonify(error="Choose an image to upload."), 400
+
+    content_type = (uploaded.mimetype or "").lower()
+    image_data = uploaded.stream.read(MAX_IMAGE_BYTES + 1)
+    try:
+        image_url = upload_note_image(image_data, content_type)
+    except ImageStoreError as error:
+        app.logger.warning("Study note image upload failed: %s", error)
+        return jsonify(error=str(error)), 502
+
+    return jsonify(url=image_url), 201
+
 
 @app.post("/admin/save")
 @admin_required

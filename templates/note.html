@@ -101,6 +101,25 @@
             }
 
             function normalizeUnicodeMath(text) {
+              // Preserve superscript/subscript meaning BEFORE NFKC, because NFKC
+              // otherwise turns characters such as ⁻⁴ into ordinary "-4".
+              const superscript = {
+                "⁰":"0", "¹":"1", "²":"2", "³":"3", "⁴":"4",
+                "⁵":"5", "⁶":"6", "⁷":"7", "⁸":"8", "⁹":"9",
+                "⁺":"+", "⁻":"-", "⁼":"=", "⁽":"(", "⁾":")",
+                "ⁿ":"n", "ⁱ":"i"
+              };
+              const subscript = {
+                "₀":"0", "₁":"1", "₂":"2", "₃":"3", "₄":"4",
+                "₅":"5", "₆":"6", "₇":"7", "₈":"8", "₉":"9",
+                "₊":"+", "₋":"-", "₌":"=", "₍":"(", "₎":")"
+              };
+              text = text
+                .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱ]+/g,
+                  run => "^{"+Array.from(run, ch => superscript[ch] || ch).join("")+"}")
+                .replace(/[₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎]+/g,
+                  run => "_{"+Array.from(run, ch => subscript[ch] || ch).join("")+"}");
+
               // ChatGPT rich-text copy can contain Unicode mathematical alphabets
               // (𝑝, 𝐻, etc.) and invisible MathML separators instead of LaTeX.
               return text.normalize("NFKC")

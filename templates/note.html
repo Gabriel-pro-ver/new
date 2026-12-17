@@ -100,6 +100,17 @@
               return output.join("\n");
             }
 
+            function normalizeUnicodeMath(text) {
+              // ChatGPT rich-text copy can contain Unicode mathematical alphabets
+              // (𝑝, 𝐻, etc.) and invisible MathML separators instead of LaTeX.
+              return text.normalize("NFKC")
+                .replace(/[\u2061\u2062\u2063]/g, "")
+                .replace(/\u2064/g, "+")
+                .replace(/\u2212/g, "-")
+                .replace(/\u00D7/g, "\\times ")
+                .replace(/\u00F7/g, "\\div ");
+            }
+
             function normalizeMath(text) {
               // Convert double-escaped delimiters from pasted/serialized content to normal LaTeX delimiters.
               text = text.replace(/\\\\([()[\]])/g, "\\$1");
@@ -225,6 +236,7 @@
               }
 
               source = source.replace(/[\u200B-\u200F\uFEFF]/g, "").replace(/\u00A0/g, " ");
+              source = normalizeUnicodeMath(source);
               source = normalizeMath(convertTabTables(source));
               source = convertImageLinks(source);
               source = convertBareMath(source);

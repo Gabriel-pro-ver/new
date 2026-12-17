@@ -143,7 +143,7 @@
               if (!formula || formula.length > 500) return false;
 
               // Commands such as \boxed, \frac and \text are strong indicators of LaTeX.
-              if (/\\(?:boxed|frac|sqrt|sum|int|begin|vec|overline|underline|mathrm|mathbf|text|left|right|cdot|times)\b/.test(formula)) {
+              if (/\\(?:boxed|frac|sqrt|sum|int|begin|vec|overline|underline|mathrm|mathbf|text|left|right|cdot|times|log|ln|exp|sin|cos|tan|lim|det|gcd|operatorname)\b/.test(formula)) {
                 return true;
               }
 
